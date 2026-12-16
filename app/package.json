@@ -1,0 +1,45 @@
+{
+  "name": "midas-desktop",
+  "productName": "Midas Desktop",
+  "version": "1.3.3",
+  "description": "View your Midas addon data outside World of Warcraft",
+  "main": "main.js",
+  "author": "Midas Desktop contributors",
+  "license": "MIT",
+  "build": {
+    "appId": "app.midasdesktop.viewer",
+    "productName": "Midas Desktop",
+    "files": [
+      "main.js",
+      "preload.js",
+      "web/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "MidasDesktop-${version}-portable.exe"
+    },
+    "directories": {
+      "output": "out"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "scripts": {
+    "web": "sh ../web/build.sh && rm -rf web && cp -r ../web/dist web && cp icon.png web/",
+    "start": "npm run web && electron .",
+    "dist": "npm run web && electron-builder --win portable --x64 --publish never"
+  }
+}

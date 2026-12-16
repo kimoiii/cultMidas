@@ -1,0 +1,11 @@
+node_modules/
+app/out/
+app/web/
+web/dist/
+# never commit your own addon data
+*.lua
+*.lua.bak
+SavedVariables/
+.env
+.DS_Store
+Thumbs.db

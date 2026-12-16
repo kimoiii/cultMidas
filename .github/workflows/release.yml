@@ -1,0 +1,37 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build portable exe
+        shell: bash
+        run: npm run dist
+      - name: Zip with README
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force "pkg/Midas Desktop" | Out-Null
+          Copy-Item "out/MidasDesktop-$v-portable.exe" "pkg/Midas Desktop/"
+          Copy-Item ../README.md, ../LICENSE, ../THIRD-PARTY-NOTICES.md "pkg/Midas Desktop/"
+          Compress-Archive -Path "pkg/Midas Desktop" -DestinationPath "out/MidasDesktop-$v.zip" -Force
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            app/out/*-portable.exe
+            app/out/*.zip
+          generate_release_notes: true
