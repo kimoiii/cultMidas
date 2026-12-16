@@ -4,7 +4,7 @@
 Midas Desktop reads the SavedVariables file written by **Midas**, the WoW: Forever
 auction house addon by Rebo (https://github.com/RebboLOL/Midas). Midas is released
 under the MIT License. Midas Desktop is an independent viewer: it contains no Midas
-code, only reads the file format. Its license is in `licenses/Midas-LICENSE` <!-- MIDAS_LICENSE_TODO -->.
+code, only reads the file format. Its license (Copyright (c) 2026 Rebo) is included in `licenses/Midas-LICENSE`.
 
 ## wow-classic-items
 `web/items.json` is built from the npm package wow-classic-items by Nakroma

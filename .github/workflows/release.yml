@@ -26,7 +26,7 @@ jobs:
           $v = (Get-Content package.json | ConvertFrom-Json).version
           New-Item -ItemType Directory -Force "pkg/Midas Desktop" | Out-Null
           Copy-Item "out/MidasDesktop-$v-portable.exe" "pkg/Midas Desktop/"
-          Copy-Item ../README.md, ../LICENSE, ../THIRD-PARTY-NOTICES.md "pkg/Midas Desktop/"
+          Copy-Item ../README.md, ../LICENSE, ../THIRD-PARTY-NOTICES.md, ../licenses/Midas-LICENSE "pkg/Midas Desktop/"
           Compress-Archive -Path "pkg/Midas Desktop" -DestinationPath "out/MidasDesktop-$v.zip" -Force
       - name: Publish release
         uses: softprops/action-gh-release@v2
