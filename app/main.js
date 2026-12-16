@@ -1,10 +1,25 @@
-// Midas Desktop: a window that shows the page in web/ and gives it read access
+// cultMidas: a window that shows the page in web/ and gives it read access
 // to the person's files through preload.js. Nothing is sent anywhere.
 const { app, BrowserWindow, protocol, net, ipcMain, Tray, Menu, nativeImage, shell } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 protocol.registerSchemesAsPrivileged([{ scheme: 'midas', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 let win, tray;
+// The app used to be called Midas Desktop: carry its settings (window storage)
+// and its Documents folder (collections, saved views, recipes) over once.
+function migrate() {
+  const fs = require('fs');
+  const pairs = [[path.join(app.getPath('appData'), 'Midas Desktop'), app.getPath('userData')], [path.join(require('os').homedir(), 'Documents', 'Midas Desktop'), path.join(require('os').homedir(), 'Documents', 'cultMidas')]];
+  for (const [from, to] of pairs) {
+    try {
+      if (!fs.existsSync(from) || fs.existsSync(path.join(to, '.migrated'))) continue;
+      fs.mkdirSync(to, { recursive: true });
+      for (const n of fs.readdirSync(from)) { if (/Singleton|lockfile|\.lock$/i.test(n) || fs.existsSync(path.join(to, n))) continue; fs.cpSync(path.join(from, n), path.join(to, n), { recursive: true }); }
+      fs.writeFileSync(path.join(to, '.migrated'), 'copied from ' + from);
+    } catch (e) { console.warn('migrate', from, e.message); }
+  }
+}
+migrate();
 app.whenReady().then(() => {
   const root = path.join(__dirname, 'web');
   protocol.handle('midas', req => {
@@ -12,7 +27,7 @@ app.whenReady().then(() => {
     if (!p.startsWith(root)) return new Response('no', { status: 403 });
     return net.fetch(pathToFileURL(p).toString());
   });
-  win = new BrowserWindow({ width: 1180, height: 760, minWidth: 900, minHeight: 560, backgroundColor: '#12100b', title: 'Midas Desktop', icon: path.join(__dirname, 'web', 'icon.png'), autoHideMenuBar: true,
+  win = new BrowserWindow({ width: 1180, height: 760, minWidth: 900, minHeight: 560, backgroundColor: '#12100b', title: 'cultMidas', icon: path.join(__dirname, 'web', 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false } });
   win.loadURL('midas://app/index.html');
   // links open in the browser, never inside the app
@@ -23,7 +38,7 @@ app.on('window-all-closed', () => app.quit());
 ipcMain.handle('tray', (e, on, icon) => {
   if (!on) { tray && tray.destroy(); tray = null; return true; }
   if (!tray) tray = new Tray(nativeImage.createFromDataURL(icon));
-  tray.setToolTip('Midas Desktop');
+  tray.setToolTip('cultMidas');
   tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Reload data now', click: () => win.webContents.send('tray-reload') }, { label: 'Show window', click: () => { win.show(); win.focus(); } }, { type: 'separator' }, { label: 'Quit', click: () => app.quit() }]));
   tray.on('click', () => { win.show(); win.focus(); });
   return true;

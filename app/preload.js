@@ -30,5 +30,5 @@ contextBridge.exposeInMainWorld('midasDesktop', {
   net: {
     get: url => ipcRenderer.invoke('net-get', String(url)),
   },
-  notification: { show: async o => { new Notification('Midas Desktop', { body: o.body }); } },
+  notification: { show: async o => { new Notification('cultMidas', { body: o.body }); } },
 });

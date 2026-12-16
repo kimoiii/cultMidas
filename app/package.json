@@ -1,14 +1,14 @@
 {
-  "name": "midas-desktop",
-  "productName": "Midas Desktop",
-  "version": "1.3.3",
-  "description": "View your Midas addon data outside World of Warcraft",
+  "name": "cultmidas",
+  "productName": "cultMidas",
+  "version": "1.4.0",
+  "description": "Unofficial desktop companion for the Midas auction house addon (WoW: Forever)",
   "main": "main.js",
-  "author": "Midas Desktop contributors",
+  "author": "cultMidas contributors",
   "license": "MIT",
   "build": {
-    "appId": "app.midasdesktop.viewer",
-    "productName": "Midas Desktop",
+    "appId": "app.cultmidas.viewer",
+    "productName": "cultMidas",
     "files": [
       "main.js",
       "preload.js",
@@ -27,7 +27,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "MidasDesktop-${version}-portable.exe"
+      "artifactName": "cultMidas-${version}-portable.exe"
     },
     "directories": {
       "output": "out"

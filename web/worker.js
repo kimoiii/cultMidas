@@ -1,4 +1,4 @@
-// Midas Desktop worker: parses Midas.lua and answers the window's questions.
+// cultMidas worker: parses Midas.lua and answers the window's questions.
 // parseSavedVariables (parser.js) is prepended when the page builds the worker.
 let DB = null, UP = null, CACHE = {}, IDB = null;
 function loadItems(j) { if (!j || IDB) return; IDB = { cats: j.cats, m: new Map() }; for (const r of j.rows.split(';')) { const p = r.split(','); IDB.m.set(parseInt(p[0], 36), [+p[1], parseInt(p[2], 36), parseInt(p[3] || '0', 36)]); } }

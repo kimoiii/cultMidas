@@ -25,15 +25,15 @@ jobs:
         run: |
           $v = (Get-Content package.json | ConvertFrom-Json).version
           "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
-          New-Item -ItemType Directory -Force "pkg/Midas Desktop" | Out-Null
-          Copy-Item "out/MidasDesktop-$v-portable.exe" "pkg/Midas Desktop/"
-          Copy-Item ../README.md, ../LICENSE, ../THIRD-PARTY-NOTICES.md, ../licenses/Midas-LICENSE "pkg/Midas Desktop/"
-          Compress-Archive -Path "pkg/Midas Desktop" -DestinationPath "out/MidasDesktop-$v.zip" -Force
+          New-Item -ItemType Directory -Force "pkg/cultMidas" | Out-Null
+          Copy-Item "out/cultMidas-$v-portable.exe" "pkg/cultMidas/"
+          Copy-Item ../README.md, ../LICENSE, ../THIRD-PARTY-NOTICES.md, ../licenses/Midas-LICENSE "pkg/cultMidas/"
+          Compress-Archive -Path "pkg/cultMidas" -DestinationPath "out/cultMidas-$v.zip" -Force
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
-          name: Midas Desktop ${{ env.VERSION }}
+          name: cultMidas ${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           files: |
             app/out/*-portable.exe

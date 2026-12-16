@@ -1,34 +1,34 @@
-# Midas Desktop
+# cultMidas
 
 **An unofficial desktop companion for the [Midas](https://github.com/RebboLOL/Midas) auction house addon for WoW: Forever.**
 
-Midas Desktop opens the data Midas saves (`Midas.lua`) and shows it outside the game, styled like the addon's own window:
+cultMidas opens the data Midas saves (`Midas.lua`) and shows it outside the game, styled like the addon's own window:
 watchlist, net worth, trades, ledger, item price charts, collections with trend analysis, and a Tradeskills tab with
 recipes, ingredients, gathered items and crafting profit priced from your own scans.
 
 > Midas is made by **Rebo**. This project is not made by, or affiliated with, Rebo or the Midas addon.
-> Please report problems with Midas Desktop here, not to Rebo.
+> Please report problems with cultMidas here, not to Rebo.
 
-![Midas Desktop: unofficial companion for the Midas addon](docs/images/1-what-is-this.png)
-![How Midas Desktop works](docs/images/2-how-it-works.png)
+![cultMidas: unofficial companion for the Midas addon](docs/images/1-what-is-this.png)
+![How cultMidas works](docs/images/2-how-it-works.png)
 ![Collections and trend analysis](docs/images/3-analysis.png)
 ![Tradeskills, net worth and split view](docs/images/4-crafting-portfolio.png)
 
 ## Download
 
-Get the newest `MidasDesktop-<version>-portable.exe` (or the zip) from the
+Get the newest `cultMidas-<version>-portable.exe` (or the zip) from the
 [Releases](../../releases/latest) page. It's a portable app: nothing gets installed.
 
 ## First run
 
-1. Double-click `MidasDesktop-<version>-portable.exe`.
+1. Double-click `cultMidas-<version>-portable.exe`.
 2. **Windows SmartScreen** may say "Windows protected your PC", because the app isn't code-signed.
    Click **More info**, then **Run anyway**.
 3. Click **Find my Midas.lua**. It looks in the usual WoW folders, at
    `WTF\Account\<account>\SavedVariables\Midas.lua`. You can also paste the path, or drop the file onto the window.
-4. WoW writes that file when you log out or type `/reload`. Midas Desktop notices and reloads by itself.
+4. WoW writes that file when you log out or type `/reload`. cultMidas notices and reloads by itself.
 
-Midas Desktop only **reads** Midas.lua. It never changes it, and your data never leaves your PC.
+cultMidas only **reads** Midas.lua. It never changes it, and your data never leaves your PC.
 Watchlist changes stay in game, because WoW overwrites the file on logout.
 
 ## Features
@@ -40,7 +40,7 @@ Watchlist changes stay in game, because WoW overwrites the file on logout.
 - Tradeskills: every profession plus Cooking, First Aid and Fishing, with profit per craft. Recipes are built in and re-checked weekly.
 - Colour themes, item icons and Wowhead tooltips.
 
-Files Midas Desktop keeps (collections, saved views, recipe updates) are in `Documents\Midas Desktop`.
+Files cultMidas keeps (collections, saved views, recipe updates) are in `Documents\cultMidas`.
 
 ## Building from source
 
@@ -50,7 +50,7 @@ Needs Node.js 20+.
 cd app
 npm ci
 npm start          # run it
-npm run dist       # build app/out/MidasDesktop-<version>-portable.exe
+npm run dist       # build app/out/cultMidas-<version>-portable.exe
 ```
 
 `web/` is the page itself (`web/build.sh` assembles `web/dist`); `app/` is the Electron shell.
@@ -60,4 +60,4 @@ To publish a release: **Actions → Release → Run workflow**. It builds the ex
 
 - Midas addon: Rebo, MIT License. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Item data: wow-classic-items (MIT). Fonts: Inter (OFL 1.1). Recipes: wowforevertalents.com. Icons and tooltips: Wowhead.
-- Midas Desktop's own code: [MIT License](LICENSE).
+- cultMidas's own code: [MIT License](LICENSE).

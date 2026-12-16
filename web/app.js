@@ -98,10 +98,10 @@ function toggleSplit() {
 }
 // ----- saved grid views: every pane's tab, item, chart range and mode -----
 S.views = store.get('views', []); S.view = null; // S.view: name of the view last loaded or saved
-const VFILE = '~/Documents/Midas Desktop/views.json';
+const VFILE = '~/Documents/cultMidas/views.json';
 function saveViews() {
   store.set('views', S.views);
-  if (hasFs()) { const body = JSON.stringify(S.views, null, 1); D.fs.writeFile(VFILE, body).catch(async () => { try { await D.fs.mkdir('~/Documents/Midas Desktop', { recursive: true }); await D.fs.writeFile(VFILE, body); } catch {} }); }
+  if (hasFs()) { const body = JSON.stringify(S.views, null, 1); D.fs.writeFile(VFILE, body).catch(async () => { try { await D.fs.mkdir('~/Documents/cultMidas', { recursive: true }); await D.fs.writeFile(VFILE, body); } catch {} }); }
 }
 async function loadViews() { if (!hasFs()) return; try { const v = JSON.parse(await D.fs.readFile(VFILE, 'utf8')); if (Array.isArray(v)) { S.views = v; store.set('views', v); } } catch {} }
 function gridNow() { if (SPLIT()) savePanes(); return { panes: S.panes.map(o => Object.fromEntries(KEEP.map(k => [k, o[k]]))), focus: S.focus }; }
@@ -200,7 +200,7 @@ async function trayRestore() {
   try { if (await D.permissions.state('menu-bar') === 'granted') setTray(); } catch {}
 }
 function setTray() {
-  return D.tray.set({ icon: coinIcon(32), iconIsTemplate: false, title: 'Midas', toolTip: 'Midas data viewer', menu: [{ label: 'Reload data now', click: () => reload() }, { label: 'Show window', click: () => D.window.show() }] });
+  return D.tray.set({ icon: coinIcon(32), iconIsTemplate: false, title: 'cultMidas', toolTip: 'cultMidas', menu: [{ label: 'Reload data now', click: () => reload() }, { label: 'Show window', click: () => D.window.show() }] });
 }
 
 // ===== Loading the file =====================================================
@@ -379,7 +379,7 @@ function welcome() {
       <div class="row2"><input class="in np" id="pathin" style="flex:1;min-width:260px" placeholder="or paste the full path to Midas.lua" value="${esc(store.get('path', ''))}"><button class="btn" id="usepath">Open</button></div>
       <div id="finds"></div>` : ''}
     <label class="drop" id="drop">Drop Midas.lua here, or <u>choose the file</u><input type="file" id="pick" accept=".lua,.bak" hidden></label>
-    ${desk ? '' : `<p class="hint" id="inst">In the installed app Midas Desktop opens the file by itself and reloads it every time WoW saves it.</p>`}
+    ${desk ? '' : `<p class="hint" id="inst">In the installed app cultMidas opens the file by itself and reloads it every time WoW saves it.</p>`}
   </div>`;
 }
 function bindWelcome() {
@@ -398,14 +398,14 @@ function bindWelcome() {
       if (f.length === 1) { msg.textContent = 'Found it.'; loadPath(f[0].p); return; }
       msg.textContent = 'Found ' + f.length + ' accounts. Pick one:';
       $('#finds').innerHTML = f.map(x => `<div class="row2"><button class="btn" data-open="${esc(x.p)}">Open</button><span class="s">${esc(x.p)}</span><span class="hint">${(x.s / 1e6).toFixed(1)} MB · saved ${esc(fdt(x.m))}</span></div>`).join('');
-    } catch (e) { msg.textContent = e.message.startsWith('EPERM') ? 'Midas Desktop needs file access for this. Allow it, or drop the file below.' : e.message; }
+    } catch (e) { msg.textContent = e.message.startsWith('EPERM') ? 'cultMidas needs file access for this. Allow it, or drop the file below.' : e.message; }
   };
   $('#find') && ($('#find').onclick = () => go(false));
   $('#deep') && ($('#deep').onclick = () => go(true));
   $('#usepath') && ($('#usepath').onclick = () => { const v = $('#pathin').value.trim().replace(/^"|"$/g, ''); v && loadPath(/\.lua(\.bak)?$/i.test(v) ? v : v.replace(/[\\/]$/, '') + '\\Midas.lua'); });
   if (!hasFs() && D?.install) D.install.state().then(st => {
     const el = $('#inst'); if (!el || st === 'unavailable') return;
-    el.insertAdjacentHTML('afterend', `<div class="row2"><button class="btn pri" id="instb">${st === 'installed' ? 'Open Midas Desktop' : 'Install Midas Desktop'}</button></div>`);
+    el.insertAdjacentHTML('afterend', `<div class="row2"><button class="btn pri" id="instb">${st === 'installed' ? 'Open cultMidas' : 'Install cultMidas'}</button></div>`);
     $('#instb').onclick = () => (st === 'installed' ? D.install.open?.() : D.install.request()).catch(() => {});
   }).catch(() => {});
 }
@@ -891,8 +891,8 @@ function bookView(b, i) {
 
 // ===== Collections ==========================================================
 const modeSeg = () => `<span class="seg" style="align-self:flex-start"><button data-chm="item" class="${S.chMode === 'item' ? 'on' : ''}">Item</button><button data-chm="coll" class="${S.chMode === 'coll' ? 'on' : ''}">Collections</button></span>`;
-function saveColls() { store.set('colls', S.colls); if (hasFs()) D.fs.writeFile('~/Documents/Midas Desktop/collections.json', JSON.stringify(S.colls, null, 1)).catch(async () => { try { await D.fs.mkdir('~/Documents/Midas Desktop', { recursive: true }); await D.fs.writeFile('~/Documents/Midas Desktop/collections.json', JSON.stringify(S.colls, null, 1)); } catch {} }); }
-async function loadColls() { if (!hasFs()) return; try { const t = await D.fs.readFile('~/Documents/Midas Desktop/collections.json', 'utf8'); const c = JSON.parse(t); if (Array.isArray(c) && c.length) { S.colls = c; store.set('colls', c); } } catch {} }
+function saveColls() { store.set('colls', S.colls); if (hasFs()) D.fs.writeFile('~/Documents/cultMidas/collections.json', JSON.stringify(S.colls, null, 1)).catch(async () => { try { await D.fs.mkdir('~/Documents/cultMidas', { recursive: true }); await D.fs.writeFile('~/Documents/cultMidas/collections.json', JSON.stringify(S.colls, null, 1)); } catch {} }); }
+async function loadColls() { if (!hasFs()) return; try { const t = await D.fs.readFile('~/Documents/cultMidas/collections.json', 'utf8'); const c = JSON.parse(t); if (Array.isArray(c) && c.length) { S.colls = c; store.set('colls', c); } } catch {} }
 function vColls() {
   const c = S.colls[S.coll] || S.colls[0]; S.coll = S.colls.indexOf(c);
   const q = S.collQ.toLowerCase(); const hits = q ? S.R.items.filter(i => i.n.toLowerCase().includes(q) && !c.keys.includes(i.k)).sort((a, b) => a.n.length - b.n.length).slice(0, 12) : [];
@@ -1036,15 +1036,15 @@ function gatherer(t, type) {
   return out;
 }
 const TSD = new Map();
-// All recipe lists live in one gzip file in Documents\Midas Desktop, so they are
+// All recipe lists live in one gzip file in Documents\cultMidas, so they are
 // read from Wowhead once, then only re-checked once a week in the background.
-const TSFILE = '~/Documents/Midas Desktop/tradeskills.json.gz';
+const TSFILE = '~/Documents/cultMidas/tradeskills.json.gz';
 const TSS = { state: 'idle', i: 0, n: 0, changed: [], checked: store.get('tsChecked', 0) };
 async function tsSave() {
   const body = JSON.stringify({ v: 1, skills: Object.fromEntries(TSD) });
   if (!hasFs() || typeof CompressionStream === 'undefined') { try { for (const [k, v] of TSD) store.set('tsd.' + k, v); } catch {} return; }
   const gz = new Uint8Array(await new Response(new Blob([body]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
-  try { await D.fs.writeFile(TSFILE, gz); } catch { try { await D.fs.mkdir('~/Documents/Midas Desktop', { recursive: true }); await D.fs.writeFile(TSFILE, gz); } catch {} }
+  try { await D.fs.writeFile(TSFILE, gz); } catch { try { await D.fs.mkdir('~/Documents/cultMidas', { recursive: true }); await D.fs.writeFile(TSFILE, gz); } catch {} }
 }
 // the recipe snapshot that ships with the app, so nobody waits on a first download
 let SEED = {}, TSREADY = false;
@@ -1253,7 +1253,7 @@ function vSettings() {
       <div id="appearance" style="font:500 16px Inter,sans-serif">Appearance</div>
       <div class="themes">${THEMES.map(([id, n, d]) => `<button class="theme${(document.documentElement.dataset.mtheme || 'midas') === id ? ' on' : ''}" data-theme="${id}" data-mtheme="${id}"><span class="sw4"><i style="background:var(--bg0)"></i><i style="background:var(--bg2)"></i><i style="background:var(--ac)"></i><i style="background:var(--green)"></i></span><b>${n}</b><span class="hint">${d}</span></button>`).join('')}</div>
       <div id="datafile" style="font:500 16px Inter,sans-serif;margin-top:10px">Data file</div>
-      <div class="hint">Midas Desktop only reads Midas.lua. It never changes it, and nothing leaves your PC.</div>
+      <div class="hint">cultMidas only reads Midas.lua. It never changes it, and nothing leaves your PC.</div>
       <div class="setrow"><div class="t"><b>Midas.lua</b><div>${esc(p)}${S.file?.size ? ' · ' + (S.file.size / 1e6).toFixed(1) + ' MB' : ''}${S.loadedAt ? ' · loaded ' + fdt(S.loadedAt) : ''}</div></div><button class="btn" data-act="change">${hasFs() ? 'Change' : 'Choose file'}</button></div>
       ${hasFs() ? `<div class="setrow"><div class="t"><b>Reload when WoW saves</b><div>Checks the file every 5 seconds and reloads after a /reload or logout.</div></div>${sw('auto', true)}</div>
       <div class="setrow"><div class="t"><b>Notify me about new scans</b><div>A Windows notification when a reload brings a newer scan.</div></div>${sw('notify', false)}</div>

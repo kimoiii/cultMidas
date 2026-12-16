@@ -1,7 +1,7 @@
 """Builds web/tradeskills-seed.json.gz.
 Usage: python3 tools/build-seed.py <wow-classic-items data.json> <tradeskills.json.gz saved by the app> <out>
   data.json: npm package wow-classic-items (MIT), data/json/data.json
-  tradeskills.json.gz: Documents/Midas Desktop/tradeskills.json.gz after the app has read every skill
+  tradeskills.json.gz: Documents/cultMidas/tradeskills.json.gz after the app has read every skill
 Adds offline gathered lists (herbs, ore, leather, fish) and drops skills the app doesn't show."""
 import json,gzip,re,sys
 d=json.load(open(sys.argv[1]))
