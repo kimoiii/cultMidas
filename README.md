@@ -9,6 +9,11 @@ recipes, ingredients, gathered items and crafting profit priced from your own sc
 > Midas is made by **Rebo**. This project is not made by, or affiliated with, Rebo or the Midas addon.
 > Please report problems with Midas Desktop here, not to Rebo.
 
+![Midas Desktop: unofficial companion for the Midas addon](docs/images/1-what-is-this.png)
+![How Midas Desktop works](docs/images/2-how-it-works.png)
+![Collections and trend analysis](docs/images/3-analysis.png)
+![Tradeskills, net worth and split view](docs/images/4-crafting-portfolio.png)
+
 ## Download
 
 Get the newest `MidasDesktop-<version>-portable.exe` (or the zip) from the
