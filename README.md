@@ -49,7 +49,7 @@ npm run dist       # build app/out/MidasDesktop-<version>-portable.exe
 ```
 
 `web/` is the page itself (`web/build.sh` assembles `web/dist`); `app/` is the Electron shell.
-Pushing a tag like `v1.3.3` builds the exe on GitHub Actions and attaches it and a zip to a release.
+To publish a release: **Actions → Release → Run workflow**. It builds the exe on GitHub, tags `v<version>` from `app/package.json`, and attaches the exe and a zip. Pushing a tag like `v1.3.3` does the same.
 
 ## Credits and licenses
 

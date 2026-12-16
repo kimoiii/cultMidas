@@ -24,6 +24,7 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content package.json | ConvertFrom-Json).version
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
           New-Item -ItemType Directory -Force "pkg/Midas Desktop" | Out-Null
           Copy-Item "out/MidasDesktop-$v-portable.exe" "pkg/Midas Desktop/"
           Copy-Item ../README.md, ../LICENSE, ../THIRD-PARTY-NOTICES.md, ../licenses/Midas-LICENSE "pkg/Midas Desktop/"
@@ -31,6 +32,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VERSION }}
+          name: Midas Desktop ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           files: |
             app/out/*-portable.exe
             app/out/*.zip
