@@ -44,9 +44,6 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 ### Collections
 ![Collections: group items and read the whole group](docs/images/detailed/3-collections.png)
 
-### Analyze trend for one item
-![Is it cheap right now? Single-item trend analysis](docs/images/detailed/4-item-analysis.png)
-
 ### Split view and saved views
 ![Split view with four tabs, saved as named views](docs/images/detailed/5-split-view-saved-views.gif)
 
