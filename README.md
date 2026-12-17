@@ -1,13 +1,19 @@
+<div align="center">
+
 # cultMidas
 
-**An unofficial desktop companion for the [Midas](https://github.com/RebboLOL/Midas) auction house addon for WoW: Forever.**
+**Your Midas data, out of game.**<br>
+Charts, collections, trend analysis and crafting profit for WoW: Forever.
 
-cultMidas opens the data Midas saves (`Midas.lua`) and shows it outside the game, styled like the addon's own window:
-watchlist, net worth, trades, ledger, item price charts, collections with trend analysis, and a Tradeskills tab with
-recipes, ingredients, gathered items and crafting profit priced from your own scans.
+[![Latest release](https://img.shields.io/github/v/release/kimoiii/cultMidas?label=version&color=e8b34a)](../../releases/latest)
+[![Download](https://img.shields.io/badge/download-Windows%20.exe-2b2b2b?logo=windows)](../../releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5cd178)](LICENSE)
+[![Unofficial](https://img.shields.io/badge/Midas%20companion-unofficial-f06459)](#is-this-official)
 
-> Midas is made by **Rebo**. This project is not made by, or affiliated with, Rebo or the Midas addon.
-> Please report problems with cultMidas here, not to Rebo.
+</div>
+
+> **Unofficial and fan-made.** cultMidas is a companion for **Midas**, the auction house addon by **Rebo**.
+> It is not made by, or affiliated with, Rebo or the Midas addon. Please report problems with cultMidas here, not to Rebo.
 >
 > **Get the original Midas addon:** [GitHub](https://github.com/RebboLOL/Midas) · [CurseForge](https://www.curseforge.com/wow/addons/midas). cultMidas needs it installed in game.
 
@@ -16,36 +22,58 @@ recipes, ingredients, gathered items and crafting profit priced from your own sc
 ![Collections and trend analysis](docs/images/3-analysis.png)
 ![Tradeskills, net worth and split view](docs/images/4-crafting-portfolio.png)
 
-## Download
+## What it does for you
 
-Get the newest `cultMidas-<version>-portable.exe` (or the zip) from the
-[Releases](../../releases/latest) page. It's a portable app: nothing gets installed.
+- **See the whole market at a glance**: your watchlist, net worth, trades and ledger on a big screen, not a tiny addon window.
+- **Know when to buy and sell**: trend analysis tells you which days and hours an item is usually cheapest and dearest.
+- **Find crafts that make gold**: every recipe priced from your own scans, ranked by profit after the AH cut.
+- **Watch four things at once**: split the window into four tabs and save layouts you like.
+- **Stay in sync with no effort**: `/reload` in game and it refreshes by itself. It never touches your game files.
 
-## First run
+## Quick start
 
-1. Double-click `cultMidas-<version>-portable.exe`.
-2. **Windows SmartScreen** may say "Windows protected your PC", because the app isn't code-signed.
-   Click **More info**, then **Run anyway**.
-3. Click **Find my Midas.lua**. It looks in the usual WoW folders, at
-   `WTF\Account\<account>\SavedVariables\Midas.lua`. You can also paste the path, or drop the file onto the window.
-4. WoW writes that file when you log out or type `/reload`. cultMidas notices and reloads by itself.
-
-cultMidas only **reads** Midas.lua. It never changes it, and your data never leaves your PC.
-Watchlist changes stay in game, because WoW overwrites the file on logout.
+1. Download `cultMidas-<version>-portable.exe` from [Releases](../../releases/latest). Nothing to install.
+2. Open it. If SmartScreen warns you, click **More info**, then **Run anyway**.
+3. Click **Find my Midas.lua**, or drop the file onto the window.
+4. Scan in game, `/reload`, done.
 
 ## Features
 
-- Watchlist, Net Worth, Trades, Ledger and Charts tabs, like the addon.
-- Collections: overlay several items' prices and analyse the best days and hours to buy and sell.
-- Split view (grid button or `Ctrl+\`): four tabs at once. Save a grid as a view and load it again from the list button.
-- Right-click any item: chart, offer book, trend analysis, collection, tradeskill, copy name for the AH search, or Wowhead.
-- Tradeskills: every profession plus Cooking, First Aid and Fishing, with profit per craft. Recipes are built in and re-checked weekly.
-- Colour themes, item icons and Wowhead tooltips.
+| | |
+|---|---|
+| **Market tabs** | Watchlist, Net Worth, Trades, Ledger, Charts: laid out like the addon |
+| **Collections** | Several items' prices on one chart, with buy and sell zones |
+| **Analyze trend** | 30-day trend, usual range, best weekday and hour to buy or sell |
+| **Tradeskills** | All professions plus Cooking, First Aid and Fishing, with profit per craft |
+| **Split view** | Four tabs at once (`Ctrl+\`), saved layouts |
+| **Right-click** | Chart, offer book, analysis, collection, tradeskill, copy name, Wowhead |
+| **Looks** | 12 themes, item icons, Wowhead tooltips |
 
-Files cultMidas keeps (collections, saved views, recipe updates) are in `Documents\cultMidas`.
+## FAQ
+
+### Is this official?
+No. cultMidas is a fan-made viewer for the cult (guild). Midas itself is made by Rebo; get it on
+[GitHub](https://github.com/RebboLOL/Midas) or [CurseForge](https://www.curseforge.com/wow/addons/midas).
+Bugs in cultMidas go to this repo's [Issues](../../issues), not to Rebo.
+
+### Do I still need the Midas addon?
+Yes. Midas does the scanning in game. cultMidas only reads what Midas saves.
+
+### Does it change my game files or send my data anywhere?
+No. It only **reads** Midas.lua and never writes to it. Your data stays on your PC. The only internet use is for
+item icons and tooltips (Wowhead) and the weekly recipe check (wowforevertalents.com); icons and tooltips can be switched off.
+
+### Can I edit my watchlist here?
+No, keep doing that in game. WoW rewrites Midas.lua when you log out, so changes made outside the game would be lost.
+
+### Why does Windows warn me when I open it?
+The exe isn't code-signed, so SmartScreen doesn't know it yet. Click **More info**, then **Run anyway**.
+
+### Where are my collections and saved views kept?
+In `Documents\cultMidas`, along with recipe updates.
 
 ## Credits and licenses
 
 - Midas addon by Rebo ([GitHub](https://github.com/RebboLOL/Midas) · [CurseForge](https://www.curseforge.com/wow/addons/midas)), MIT License. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Item data: wow-classic-items (MIT). Fonts: Inter (OFL 1.1). Recipes: wowforevertalents.com. Icons and tooltips: Wowhead.
-- cultMidas's own code: [MIT License](LICENSE).
+- cultMidas's own code: [MIT License](LICENSE). Building it yourself: [CONTRIBUTING.md](CONTRIBUTING.md).
