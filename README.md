@@ -8,6 +8,8 @@ recipes, ingredients, gathered items and crafting profit priced from your own sc
 
 > Midas is made by **Rebo**. This project is not made by, or affiliated with, Rebo or the Midas addon.
 > Please report problems with cultMidas here, not to Rebo.
+>
+> **Get the original Midas addon:** [GitHub](https://github.com/RebboLOL/Midas) · [CurseForge](https://www.curseforge.com/wow/addons/midas). cultMidas needs it installed in game.
 
 ![cultMidas: unofficial companion for the Midas addon](docs/images/1-what-is-this.png)
 ![How cultMidas works](docs/images/2-how-it-works.png)
@@ -44,6 +46,6 @@ Files cultMidas keeps (collections, saved views, recipe updates) are in `Documen
 
 ## Credits and licenses
 
-- Midas addon: Rebo, MIT License. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Midas addon by Rebo ([GitHub](https://github.com/RebboLOL/Midas) · [CurseForge](https://www.curseforge.com/wow/addons/midas)), MIT License. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Item data: wow-classic-items (MIT). Fonts: Inter (OFL 1.1). Recipes: wowforevertalents.com. Icons and tooltips: Wowhead.
 - cultMidas's own code: [MIT License](LICENSE).
