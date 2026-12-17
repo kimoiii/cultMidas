@@ -30,5 +30,6 @@ contextBridge.exposeInMainWorld('midasDesktop', {
   net: {
     get: url => ipcRenderer.invoke('net-get', String(url)),
   },
+  dialog: { pickFolder: start => ipcRenderer.invoke('pick-folder', start) },
   notification: { show: async o => { new Notification('cultMidas', { body: o.body }); } },
 });

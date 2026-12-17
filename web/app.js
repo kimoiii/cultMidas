@@ -98,12 +98,41 @@ function toggleSplit() {
 }
 // ----- saved grid views: every pane's tab, item, chart range and mode -----
 S.views = store.get('views', []); S.view = null; // S.view: name of the view last loaded or saved
-const VFILE = '~/Documents/cultMidas/views.json';
+// ----- where cultMidas keeps its files (collections, saved views, recipes) -----
+const DATA_DEF = '~/Documents/cultMidas', DATA_FILES = ['collections.json', 'views.json', 'tradeskills.json.gz'];
+const DIR = () => store.get('datadir', null) || DATA_DEF;
+const dpath = n => DIR().replace(/[\\/]+$/, '') + '/' + n;
+async function dataWrite(n, body) { try { await D.fs.writeFile(dpath(n), body); } catch { await D.fs.mkdir(DIR(), { recursive: true }); await D.fs.writeFile(dpath(n), body); } }
+const dataRead = (n, enc) => D.fs.readFile(dpath(n), enc);
+const showDir = d => d === DATA_DEF ? 'Documents\\cultMidas' : d;
+const sameBytes = (a, b) => { a = new Uint8Array(a); b = new Uint8Array(b); if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+// copy every data file to `to`, read each copy back to check it, and only then switch
+async function moveData(to, mode) {
+  const from = DIR(); to = to.trim().replace(/[\\/]+$/, '');
+  if (!to) throw new Error('Pick a folder first.');
+  if (to.toLowerCase() === from.toLowerCase().replace(/[\\/]+$/, '')) throw new Error('That is already the save folder.');
+  await D.fs.mkdir(to, { recursive: true });
+  const have = []; for (const n of DATA_FILES) if (await D.fs.exists(to + '/' + n)) have.push(n);
+  if (have.length && !mode) return { conflict: have };
+  let copied = 0;
+  if (mode !== 'use') for (const n of DATA_FILES) {
+    let buf; try { buf = await D.fs.readFile(from.replace(/[\\/]+$/, '') + '/' + n); } catch { continue; }
+    await D.fs.writeFile(to + '/' + n, buf);
+    const back = await D.fs.readFile(to + '/' + n);
+    if (!sameBytes(buf, back)) throw new Error(`The copy of ${n} didn't match, so nothing was changed.`);
+    copied++;
+  }
+  store.set('datadir', to === DATA_DEF ? null : to);
+  if (mode === 'use') { await loadColls(); await loadViews(); TSD.clear(); await tsBoot(); }
+  else { saveColls(); saveViews(); }
+  return { copied, from };
+}
+
 function saveViews() {
   store.set('views', S.views);
-  if (hasFs()) { const body = JSON.stringify(S.views, null, 1); D.fs.writeFile(VFILE, body).catch(async () => { try { await D.fs.mkdir('~/Documents/cultMidas', { recursive: true }); await D.fs.writeFile(VFILE, body); } catch {} }); }
+  if (hasFs()) { const body = JSON.stringify(S.views, null, 1); dataWrite('views.json', body).catch(() => {}); }
 }
-async function loadViews() { if (!hasFs()) return; try { const v = JSON.parse(await D.fs.readFile(VFILE, 'utf8')); if (Array.isArray(v)) { S.views = v; store.set('views', v); } } catch {} }
+async function loadViews() { if (!hasFs()) return; try { const v = JSON.parse(await dataRead('views.json', 'utf8')); if (Array.isArray(v)) { S.views = v; store.set('views', v); } } catch {} }
 function gridNow() { if (SPLIT()) savePanes(); return { panes: S.panes.map(o => Object.fromEntries(KEEP.map(k => [k, o[k]]))), focus: S.focus }; }
 const TABN = id => (TABS.find(t => t[0] === id) || [, id])[1];
 function viewSummary(v) { return v.panes.map(o => o.tab === 'charts' ? (o.chMode === 'coll' ? (S.colls[o.coll]?.name || 'Collection') : (S.byKey?.get(o.item)?.n || 'Chart')) : o.tab === 'crafting' && o.tsSkill ? (SKILL.get(o.tsSkill)?.n || 'Tradeskills') : TABN(o.tab)).join(' · '); }
@@ -891,8 +920,8 @@ function bookView(b, i) {
 
 // ===== Collections ==========================================================
 const modeSeg = () => `<span class="seg" style="align-self:flex-start"><button data-chm="item" class="${S.chMode === 'item' ? 'on' : ''}">Item</button><button data-chm="coll" class="${S.chMode === 'coll' ? 'on' : ''}">Collections</button></span>`;
-function saveColls() { store.set('colls', S.colls); if (hasFs()) D.fs.writeFile('~/Documents/cultMidas/collections.json', JSON.stringify(S.colls, null, 1)).catch(async () => { try { await D.fs.mkdir('~/Documents/cultMidas', { recursive: true }); await D.fs.writeFile('~/Documents/cultMidas/collections.json', JSON.stringify(S.colls, null, 1)); } catch {} }); }
-async function loadColls() { if (!hasFs()) return; try { const t = await D.fs.readFile('~/Documents/cultMidas/collections.json', 'utf8'); const c = JSON.parse(t); if (Array.isArray(c) && c.length) { S.colls = c; store.set('colls', c); } } catch {} }
+function saveColls() { store.set('colls', S.colls); if (hasFs()) dataWrite('collections.json', JSON.stringify(S.colls, null, 1)).catch(() => {}); }
+async function loadColls() { if (!hasFs()) return; try { const t = await dataRead('collections.json', 'utf8'); const c = JSON.parse(t); if (Array.isArray(c) && c.length) { S.colls = c; store.set('colls', c); } } catch {} }
 function vColls() {
   const c = S.colls[S.coll] || S.colls[0]; S.coll = S.colls.indexOf(c);
   const q = S.collQ.toLowerCase(); const hits = q ? S.R.items.filter(i => i.n.toLowerCase().includes(q) && !c.keys.includes(i.k)).sort((a, b) => a.n.length - b.n.length).slice(0, 12) : [];
@@ -1036,15 +1065,14 @@ function gatherer(t, type) {
   return out;
 }
 const TSD = new Map();
-// All recipe lists live in one gzip file in Documents\cultMidas, so they are
+// All recipe lists live in one gzip file in the save folder, so they are
 // read from Wowhead once, then only re-checked once a week in the background.
-const TSFILE = '~/Documents/cultMidas/tradeskills.json.gz';
 const TSS = { state: 'idle', i: 0, n: 0, changed: [], checked: store.get('tsChecked', 0) };
 async function tsSave() {
   const body = JSON.stringify({ v: 1, skills: Object.fromEntries(TSD) });
   if (!hasFs() || typeof CompressionStream === 'undefined') { try { for (const [k, v] of TSD) store.set('tsd.' + k, v); } catch {} return; }
   const gz = new Uint8Array(await new Response(new Blob([body]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
-  try { await D.fs.writeFile(TSFILE, gz); } catch { try { await D.fs.mkdir('~/Documents/cultMidas', { recursive: true }); await D.fs.writeFile(TSFILE, gz); } catch {} }
+  try { await dataWrite('tradeskills.json.gz', gz); } catch {}
 }
 // the recipe snapshot that ships with the app, so nobody waits on a first download
 let SEED = {}, TSREADY = false;
@@ -1061,7 +1089,7 @@ async function tsBoot() {
   await tsSeed();
   if (!NET()) { for (const [k, v] of Object.entries(SEED)) if (SKILL.has(+k)) tsKeep(+k, v); TSREADY = true; if (S.tab === 'crafting' || SPLIT()) render(); return; }
   try {
-    const raw = await D.fs.readFile(TSFILE);
+    const raw = await dataRead('tradeskills.json.gz');
     const txt = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     for (const [k, v] of Object.entries(JSON.parse(txt).skills || {})) tsKeep(+k, v);
   } catch {}
@@ -1248,7 +1276,7 @@ function vSettings() {
   const sw = (k, d) => `<button class="sw${store.get(k, d) ? ' on' : ''}" data-set="${k}" data-def="${d ? 1 : 0}" aria-label="toggle"></button>`;
   const p = S.file?.path || S.file?.name || 'none yet';
   return `<div style="display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;max-width:1000px">
-    <div class="list"><button class="on" data-jump="appearance">Appearance</button><button data-jump="datafile">Data file</button></div>
+    <div class="list"><button class="on" data-jump="appearance">Appearance</button><button data-jump="datafile">Data file</button>${hasFs() ? '<button data-jump="savefolder">Save folder</button>' : ''}</div>
     <div style="display:flex;flex-direction:column;gap:6px">
       <div id="appearance" style="font:500 16px Inter,sans-serif">Appearance</div>
       <div class="themes">${THEMES.map(([id, n, d]) => `<button class="theme${(document.documentElement.dataset.mtheme || 'midas') === id ? ' on' : ''}" data-theme="${id}" data-mtheme="${id}"><span class="sw4"><i style="background:var(--bg0)"></i><i style="background:var(--bg2)"></i><i style="background:var(--ac)"></i><i style="background:var(--green)"></i></span><b>${n}</b><span class="hint">${d}</span></button>`).join('')}</div>
@@ -1260,6 +1288,11 @@ function vSettings() {
       <div class="setrow"><div class="t"><b>Icon in the system tray</b><div>Right-click it to reload the data or bring the window back.</div></div>${sw('tray', false)}</div>` : '<div class="hint">Install the app to have it open and reload Midas.lua by itself.</div>'}
       ${hasFs() && D.net ? `<div class="setrow"><div class="t"><b>Item icons</b><div>Icons from Wowhead's Forever database, loaded as you scroll.</div></div>${sw('icons', true)}</div>
       <div class="setrow"><div class="t"><b>Item tooltips</b><div>Hover an item for its tooltip from outof.games, kept on this PC after the first look.</div></div>${sw('tooltips', true)}</div>` : '<div class="hint">Item icons and tooltips come from the internet, so they are in the standalone Windows app only.</div>'}
+      ${hasFs() ? `<div id="savefolder" style="font:500 16px Inter,sans-serif;margin-top:10px">Save folder</div>
+      <div class="hint">Where cultMidas keeps your collections, saved views and recipe updates. Midas.lua itself stays where WoW puts it.</div>
+      <div class="setrow"><div class="t"><b>Folder</b><div id="ddir">${esc(showDir(DIR()))}${DIR() === DATA_DEF ? ' (default)' : ''}</div></div>${D.dialog ? '<button class="btn" data-act="ddpick">Choose folder…</button>' : ''}${DIR() !== DATA_DEF ? '<button class="btn" data-act="ddreset">Back to Documents</button>' : ''}</div>
+      ${D.dialog ? '' : `<div class="setrow"><div class="t"><b>Move to</b><div>Paste a full folder path.</div></div><input class="in" id="ddin" style="width:280px" placeholder="D:\\Games\\cultMidas"><button class="btn" data-act="ddgo">Move</button></div>`}
+      <div class="hint" id="ddmsg"></div>` : ''}
       <div class="setrow"><div class="t"><b>Neutral AH line in charts</b><div>Your own scans at Booty Bay, Gadgetzan or Everlook as a rose line.</div></div>${sw('neutralLine', false)}</div>
       <div class="setrow"><div class="t"><b>Fair price half-life</b><div>Taken from your Midas settings: ${S.info?.hl ?? 7} days. Fair here is Midas's trimmed 14-day market base; the in-game Fair can sit up to 10% higher when your own sales prove buyers pay more.</div></div></div>
       <div class="hint">Item quality and categories come from the wow-classic-items list (MIT licence).</div></div></div>`;
@@ -1269,6 +1302,17 @@ function vHelp() {
   return `<div style="max-width:760px;display:flex;flex-direction:column;gap:12px">${A.map(([h, t]) => `<div class="card"><div class="ct">${esc(h)}</div><div class="s">${esc(t)}</div></div>`).join('')}</div>`;
 }
 
+async function ddMove(to, mode) {
+  const msg = $('#ddmsg'); const say = h => { if (msg) msg.innerHTML = h; };
+  say('Copying…');
+  try {
+    const r = await moveData(to, mode);
+    if (r.conflict) { say(`<span class="a">${esc(showDir(to))} already has cultMidas files (${esc(r.conflict.join(', '))}).</span> <button class="lnk" id="ddrep">Replace them with mine</button> · <button class="lnk" id="dduse">Use the files already there</button>`);
+      $('#ddrep').onclick = () => ddMove(to, 'replace'); $('#dduse').onclick = () => ddMove(to, 'use'); return; }
+    render(); const m2 = $('#ddmsg');
+    if (m2) m2.innerHTML = `<span class="g">Saved to ${esc(showDir(DIR()))} from now on${r.copied ? ` (${r.copied} file${r.copied === 1 ? '' : 's'} copied and checked)` : ''}.</span> ${mode === 'use' ? '' : `Your old copy is still in ${esc(showDir(r.from))}: delete it whenever you like.`}`;
+  } catch (e) { say(`<span class="r">${esc(e.message || e)}</span>`); }
+}
 // ===== Right-click item menu =================================================
 // Reading only: watchlist edits stay in game, since WoW rewrites Midas.lua on logout.
 function closeIMenu() { document.getElementById('imenu')?.remove(); }
@@ -1355,6 +1399,10 @@ document.addEventListener('click', async e => {
     $('#cok').onclick = ok; inp.onkeydown = ev => { if (ev.key === 'Enter') ok(); }; return;
   }
   if (act === 'delcoll') { const el = $('#collname'); el.innerHTML = `<div class="row2"><span class="s">Delete “${esc(S.colls[S.coll].name)}”?</span><button class="btn" id="cdel">Delete</button></div>`; $('#cdel').onclick = () => { S.colls.splice(S.coll, 1); S.coll = 0; saveColls(); render(); }; return; }
+  if (act === 'ddpick' || act === 'ddreset' || act === 'ddgo') {
+    let to = act === 'ddreset' ? DATA_DEF : act === 'ddgo' ? ($('#ddin')?.value || '') : await D.dialog.pickFolder(DIR());
+    if (!to) return; return ddMove(to);
+  }
   if (act === 'change') { if (hasFs()) { store.set('path', null); S.R = null; S.info = null; S.file = null; setTab('start'); } else { const i = document.createElement('input'); i.type = 'file'; i.accept = '.lua,.bak'; i.onchange = () => i.files[0] && loadFile(i.files[0]); i.click(); } return; }
   if (t.id === 'reload') return reload();
   if (ds.key && (t.tagName !== 'BUTTON' || t.closest('.list'))) return openItem(ds.key);

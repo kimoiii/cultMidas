@@ -70,6 +70,7 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 | **Split view** | Four tabs at once (`Ctrl+\`), saved layouts |
 | **Right-click** | Chart, offer book, analysis, collection, tradeskill, copy name, Wowhead |
 | **Looks** | 12 themes, item icons, Wowhead tooltips |
+| **Your save folder** | Keeps collections, saved views and recipes in `Documents\cultMidas`, or any folder you pick in Settings |
 
 ## FAQ
 
@@ -92,7 +93,12 @@ No, keep doing that in game. WoW rewrites Midas.lua when you log out, so changes
 The exe isn't code-signed, so SmartScreen doesn't know it yet. Click **More info**, then **Run anyway**.
 
 ### Where are my collections and saved views kept?
-In `Documents\cultMidas`, along with recipe updates.
+In `Documents\cultMidas` by default, along with recipe updates.
+
+### Can I keep my cultMidas files somewhere else?
+Yes. Go to **Settings → Save folder → Choose folder…** and pick any folder, for example on another drive or in a synced folder.
+cultMidas copies your files there, checks every copy, and only then switches. Your old copy stays put until you delete it.
+**Back to Documents** switches back.
 
 ## Credits and licenses
 

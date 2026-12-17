@@ -1,6 +1,6 @@
 // cultMidas: a window that shows the page in web/ and gives it read access
 // to the person's files through preload.js. Nothing is sent anywhere.
-const { app, BrowserWindow, protocol, net, ipcMain, Tray, Menu, nativeImage, shell } = require('electron');
+const { app, BrowserWindow, protocol, net, ipcMain, Tray, Menu, nativeImage, shell, dialog } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 protocol.registerSchemesAsPrivileged([{ scheme: 'midas', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -52,5 +52,10 @@ ipcMain.handle('net-get', async (e, url) => {
   try { const r = await net.fetch(url, { headers: { Accept: 'text/html,application/json' }, signal: ac.signal }); return { status: r.status, text: await r.text() }; }
   catch (err) { return { status: 0, text: String(err && err.message || err) }; }
   finally { clearTimeout(to); }
+});
+ipcMain.handle('pick-folder', async (e, start) => {
+  const home = require('os').homedir(); const def = String(start || '').replace(/^~(?=[\\/])/, home);
+  const r = await dialog.showOpenDialog(win, { title: 'Choose where cultMidas saves its files', defaultPath: def || home, properties: ['openDirectory', 'createDirectory'] });
+  return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
 });
 ipcMain.handle('show', () => { win.show(); win.focus(); });
