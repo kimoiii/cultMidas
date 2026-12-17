@@ -1,7 +1,7 @@
 {
   "name": "cultmidas",
   "productName": "cultMidas",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Unofficial desktop companion for the Midas auction house addon (WoW: Forever)",
   "main": "main.js",
   "author": "cultMidas contributors",

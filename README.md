@@ -68,6 +68,7 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 | **Analyze trend** | 30-day trend, usual range, best weekday and hour to buy or sell |
 | **Tradeskills** | All professions plus Cooking, First Aid and Fishing, with profit per craft |
 | **Split view** | Four tabs at once (`Ctrl+\`), saved layouts |
+| **Alerts** | A bell with a glowing count: price above or below an amount, vs Fair, vs the 30-day average, BUY/SELL, 30-day lows and highs, low supply, whole collections |
 | **Right-click** | Chart, offer book, analysis, collection, tradeskill, copy name, Wowhead |
 | **Looks** | 12 themes, item icons, Wowhead tooltips |
 | **Your save folder** | Keeps collections, saved views and recipes in `Documents\cultMidas`, or any folder you pick in Settings |
@@ -85,6 +86,11 @@ Yes. Midas does the scanning in game. cultMidas only reads what Midas saves.
 ### Does it change my game files or send my data anywhere?
 No. It only **reads** Midas.lua and never writes to it. Your data stays on your PC. The only internet use is for
 item icons and tooltips (Wowhead) and the weekly recipe check (wowforevertalents.com); icons and tooltips can be switched off.
+
+### How do alerts work?
+Right-click any item and pick **Set alert…**, or use the 🔔 button on a chart or collection. Each alert reads like a sentence,
+for example *Large Glowing Shard: price rises above 2g*. Alerts are checked every time WoW saves Midas.lua (after a `/reload`
+or logout). What matched shows on the bell, with an optional Windows notification. **Clear all** empties the list.
 
 ### Can I edit my watchlist here?
 No, keep doing that in game. WoW rewrites Midas.lua when you log out, so changes made outside the game would be lost.

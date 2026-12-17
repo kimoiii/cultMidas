@@ -249,3 +249,23 @@ body,#win,.card,th,.in,.seg,.btn,.tile{transition:background-color .35s,border-c
 .imenu button:hover:not(:disabled){background:var(--bgh);color:var(--ac)}
 .imenu button:disabled{color:var(--mu);cursor:default}
 .imenu hr{border:0;border-top:1px solid var(--bd);margin:3px 4px}
+/* alerts */
+.bell{position:relative}
+.bell .bn{position:absolute;top:-6px;right:-7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5322d;color:#fff;font:600 10px/16px Inter,sans-serif;font-style:normal;text-align:center;display:none;box-shadow:0 0 0 2px var(--bg0)}
+.bell.lit .bn{display:block;animation:aglow 1.8s ease-in-out infinite}
+.bell.lit{color:#ff6b5e;border-color:#7a2a25}
+@keyframes aglow{0%,100%{box-shadow:0 0 0 2px var(--bg0),0 0 4px 1px rgba(255,60,50,.55)}50%{box-shadow:0 0 0 2px var(--bg0),0 0 11px 4px rgba(255,60,50,.85)}}
+.bell.ring svg{animation:aring .7s ease}
+@keyframes aring{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+.amenu{width:400px}
+.atabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin:0 -2px}
+.atabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--sub);padding:5px 9px;cursor:pointer;font-size:12.5px}
+.atabs button.on{color:var(--ac);border-bottom-color:var(--ac)}
+.ahit .am{white-space:normal!important;color:var(--tx)!important;font-size:12px!important}
+.arule.off .vgo b{color:var(--mu)}
+.arule .sw{align-self:center;flex:none;margin-right:2px}
+.aform{display:flex;flex-direction:column;gap:7px}
+.aform label{font-size:11.5px;color:var(--sub)}
+.aform .row2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.aform select.in,.aform input.in{min-width:0}
+.aform .chk{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--sub)}

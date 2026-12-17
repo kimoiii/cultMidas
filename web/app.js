@@ -1,6 +1,6 @@
 {
 // ===== Basics ===============================================================
-const GLOBAL_IDS = new Set(['#tip', '#nav', '#ink', '#realm', '#last', '#hint', '#fst', '#reload', '#split', '#tog', '#vsave', '#vlist', '#vmenu']);
+const GLOBAL_IDS = new Set(['#tip', '#nav', '#ink', '#realm', '#last', '#hint', '#fst', '#reload', '#split', '#tog', '#vsave', '#vlist', '#vmenu', '#bell', '#amenu']);
 let ROOT = document;
 const $ = s => ROOT === document || GLOBAL_IDS.has(s) ? document.querySelector(s) : ROOT.querySelector(s === '#main' ? '.pmain' : s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -99,7 +99,7 @@ function toggleSplit() {
 // ----- saved grid views: every pane's tab, item, chart range and mode -----
 S.views = store.get('views', []); S.view = null; // S.view: name of the view last loaded or saved
 // ----- where cultMidas keeps its files (collections, saved views, recipes) -----
-const DATA_DEF = '~/Documents/cultMidas', DATA_FILES = ['collections.json', 'views.json', 'tradeskills.json.gz'];
+const DATA_DEF = '~/Documents/cultMidas', DATA_FILES = ['collections.json', 'views.json', 'tradeskills.json.gz', 'alerts.json'];
 const DIR = () => store.get('datadir', null) || DATA_DEF;
 const dpath = n => DIR().replace(/[\\/]+$/, '') + '/' + n;
 async function dataWrite(n, body) { try { await D.fs.writeFile(dpath(n), body); } catch { await D.fs.mkdir(DIR(), { recursive: true }); await D.fs.writeFile(dpath(n), body); } }
@@ -123,8 +123,8 @@ async function moveData(to, mode) {
     copied++;
   }
   store.set('datadir', to === DATA_DEF ? null : to);
-  if (mode === 'use') { await loadColls(); await loadViews(); TSD.clear(); await tsBoot(); }
-  else { saveColls(); saveViews(); }
+  if (mode === 'use') { await loadColls(); await loadViews(); await loadAlerts(); TSD.clear(); await tsBoot(); }
+  else { saveColls(); saveViews(); saveAlerts(); }
   return { copied, from };
 }
 
@@ -250,7 +250,7 @@ async function loadRealm() {
   S.byKey = new Map(S.R.items.map(i => [i.k, i]));
   S.collData = null; S.analysis = null;
   if (S.panes) S.panes.forEach(o => { o.collData = null; o.analysis = null; });
-  renderAll();
+  renderAll(); bellBadge(); checkAlerts();
 }
 async function readPath(p) {
   try { return await D.fs.readFile(p, 'utf8'); }
@@ -874,7 +874,7 @@ function vCharts() {
   after.push(() => drawItem(i));
   return `<div style="${G}">${side}
     <div style="display:flex;flex-direction:column;gap:6px;min-height:0;flex:1">
-      <div class="row2"><span style="font:500 ${SPLIT() ? 14 : 17}px Inter,sans-serif" class="big-ic">${qname(i.n, i.q, i.id ?? i.key)}</span>${i.w ? '<span class="pill">Watched</span>' : ''}${i.own ? `<span class="pill">${i.own} held</span>` : ''}<button class="btn" data-addcoll="${esc(i.k)}" style="margin-left:auto">+ Collection</button><button class="btn pri" data-act="analyzeitem" data-ak="${esc(i.k)}">Analyze trend</button></div>
+      <div class="row2"><span style="font:500 ${SPLIT() ? 14 : 17}px Inter,sans-serif" class="big-ic">${qname(i.n, i.q, i.id ?? i.key)}</span>${i.w ? '<span class="pill">Watched</span>' : ''}${i.own ? `<span class="pill">${i.own} held</span>` : ''}<button class="btn" data-addcoll="${esc(i.k)}" style="margin-left:auto">+ Collection</button><button class="btn" data-aset="${esc(i.k)}" title="Set an alert for this item">🔔 Alert</button><button class="btn pri" data-act="analyzeitem" data-ak="${esc(i.k)}">Analyze trend</button></div>
       ${SPLIT() ? '' : `<div class="row2"><span class="${sc}" style="font-size:14px">${sg}</span><span class="${cls(-i.delta)}" style="font-size:14px">${pct(i.delta)} vs Fair</span><span class="hint" style="margin-left:auto">${esc(i.cat)} · avg qty ${Math.round(i.avgQty)} · ${i.days} days</span></div>`}
       <div class="row2">${SPLIT() ? `<span class="${sc}">${sg}</span><span class="${cls(-i.delta)}">${pct(i.delta)} vs Fair</span>` : ''}<span class="s">Current <b class="a">${money(i.cur)}</b>${i.live ? ' <span class="hint">(seen at the AH ' + ftime(i.curTs * 1000) + ')</span>' : ''}</span><span class="s">Fair <b class="p">${money(i.fair)}</b></span><span class="s">7-day floor <b class="b">${money(i.f7)}</b></span><span class="s">Listed <b>${i.qty.toLocaleString('en-US')}</b></span><span id="mytr" class="s"></span></div>
       <div class="row2"><span class="seg"><button data-chv="chart" class="${S.chView === 'chart' ? 'on' : ''}">chart</button><button data-chv="book" class="${S.chView === 'book' ? 'on' : ''}">offer book</button><button data-chv="split" class="${S.chView === 'split' ? 'on' : ''}">split</button></span><span id="alert" class="hint"></span><span style="margin-left:auto">${tfSeg(S.tf, 'tf')}</span></div>
@@ -932,7 +932,7 @@ function vColls() {
       ${modeSeg()}
       <div class="lbl">Collections</div>
       <div class="list">${S.colls.map((x, j) => `<button data-coll="${j}" class="${j === S.coll ? 'on' : ''}">${esc(x.name)} <span class="hint">${x.keys.length}</span></button>`).join('')}</div>
-      <div class="row2"><button class="btn" data-act="newcoll">+ New</button><button class="btn" data-act="renamecoll">Rename</button><button class="btn" data-act="delcoll"${S.colls.length < 2 ? ' disabled' : ''}>Delete</button></div>
+      <div class="row2"><button class="btn" data-act="newcoll">+ New</button><button class="btn" data-act="renamecoll">Rename</button><button class="btn" data-act="delcoll"${S.colls.length < 2 ? ' disabled' : ''}>Delete</button><button class="btn" data-acoll="1" title="Set an alert for this collection">🔔 Alert</button></div>
       <div id="collname"></div>
       <div class="lbl" style="margin-top:6px">Add items</div>
       <input class="in" id="collq" placeholder="Search to add…" value="${esc(S.collQ)}">
@@ -1313,6 +1313,177 @@ async function ddMove(to, mode) {
     if (m2) m2.innerHTML = `<span class="g">Saved to ${esc(showDir(DIR()))} from now on${r.copied ? ` (${r.copied} file${r.copied === 1 ? '' : 's'} copied and checked)` : ''}.</span> ${mode === 'use' ? '' : `Your old copy is still in ${esc(showDir(r.from))}: delete it whenever you like.`}`;
   } catch (e) { say(`<span class="r">${esc(e.message || e)}</span>`); }
 }
+// ===== Alerts ================================================================
+// Rules you set on items or collections. They are checked each time Midas.lua
+// brings a new scan; what matched shows on the bell until you clear it.
+S.alerts = store.get('alerts', []); S.hits = store.get('alertHits', []);
+const ATYPES = [
+  ['price', 'price', ['above', 'below'], 'gold'],
+  ['fair', 'price vs Fair', ['above', 'below'], 'pct'],
+  ['trend', 'price vs its 30-day average', ['above', 'below'], 'pct'],
+  ['signal', 'Midas signal', ['BUY', 'SELL'], null],
+  ['extreme', 'price', ['new 30-day low', 'new 30-day high'], null],
+  ['supply', 'listed amount', ['below'], 'num'],
+  ['group', 'whole collection', ['up', 'down'], 'pct'],
+];
+const ATYPE = Object.fromEntries(ATYPES.map(t => [t[0], t]));
+function parseMoney(s) {
+  s = String(s || '').toLowerCase().replace(/,/g, '').trim(); if (!s) return null;
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(parseFloat(s) * 10000);
+  let c = 0, ok = false; const re = /(\d+(?:\.\d+)?)\s*([gsc])/g; let m;
+  while ((m = re.exec(s))) { ok = true; c += parseFloat(m[1]) * { g: 10000, s: 100, c: 1 }[m[2]]; }
+  return ok ? Math.round(c) : null;
+}
+const aTarget = a => a.coll != null ? `collection “${a.coll}”` : (S.byKey?.get(a.k)?.n || a.n || 'item');
+function aText(a) {
+  const t = ATYPE[a.type]; if (!t) return '';
+  const v = t[3] === 'gold' ? money(a.val) : t[3] === 'pct' ? a.val + '%' : t[3] === 'num' ? a.val : '';
+  const who = a.coll != null && a.type !== 'group' ? `any item in ${aTarget(a)}` : aTarget(a);
+  if (a.type === 'signal') return `${who} turns ${a.op}`;
+  if (a.type === 'extreme') return `${who} hits a ${a.op}`;
+  if (a.type === 'supply') return `${who}: fewer than ${v} listed`;
+  if (a.type === 'group') return `${who} moves ${a.op} ${v} vs its 30-day average`;
+  if (a.type === 'fair' || a.type === 'trend') return `${who}: price ${a.op === 'above' ? 'rises' : 'drops'} ${v} ${a.op} ${a.type === 'fair' ? 'Fair' : 'its 30-day average'}`;
+  return `${who}: price ${a.op === 'above' ? 'rises above' : 'drops below'} ${v}`;
+}
+function saveAlerts() {
+  store.set('alerts', S.alerts); store.set('alertHits', S.hits.slice(0, 200));
+  if (hasFs()) dataWrite('alerts.json', JSON.stringify({ alerts: S.alerts, hits: S.hits.slice(0, 200) }, null, 1)).catch(() => {});
+  bellBadge();
+}
+async function loadAlerts() { if (!hasFs()) return; try { const o = JSON.parse(await dataRead('alerts.json', 'utf8')); if (Array.isArray(o.alerts)) { S.alerts = o.alerts; S.hits = o.hits || []; store.set('alerts', S.alerts); store.set('alertHits', S.hits); } } catch {} bellBadge(); }
+function bellBadge() {
+  const b = document.getElementById('bell'); if (!b) return; b.hidden = !S.R;
+  const n = S.hits.length, i = b.querySelector('.bn'); i.textContent = n > 99 ? '99+' : n; b.classList.toggle('lit', n > 0);
+  b.title = n ? `${n} alert${n === 1 ? '' : 's'}` : 'Alerts';
+}
+// one rule against one item; ctx carries the trend and 30-day range numbers
+function aMatch(a, i, ctx) {
+  if (!i) return null; const listed = i.listed && i.cur != null;
+  switch (a.type) {
+    case 'price': return listed && (a.op === 'above' ? i.cur > a.val : i.cur < a.val) ? `${i.n} is ${money(i.cur)} (${a.op} ${money(a.val)})` : null;
+    case 'fair': return listed && i.delta != null && (a.op === 'above' ? i.delta >= a.val / 100 : i.delta <= -a.val / 100) ? `${i.n} is ${pct(i.delta)} vs Fair at ${money(i.cur)}` : null;
+    case 'trend': { const x = ctx.an?.get(i.k); return listed && x && (a.op === 'above' ? x.vsMean >= a.val / 100 : x.vsMean <= -a.val / 100) ? `${i.n} is ${pct(x.vsMean)} vs its 30-day average at ${money(i.cur)}` : null; }
+    case 'signal': return signal(i)[0] === a.op ? `${i.n} turned ${a.op} at ${money(i.cur)} (${pct(i.delta)} vs Fair)` : null;
+    case 'extreme': { const r = ctx.rng?.get(i.k); if (!listed || !r) return null; return a.op.includes('low') ? (i.cur < r.lo ? `${i.n} hit a 30-day low: ${money(i.cur)}` : null) : (i.cur > r.hi ? `${i.n} hit a 30-day high: ${money(i.cur)}` : null); }
+    case 'supply': return i.qty < a.val ? `${i.n}: only ${i.qty} listed` : null;
+  }
+  return null;
+}
+const aKeys = a => a.coll != null ? (S.colls.find(c => c.name === a.coll)?.keys || []) : [a.k];
+let ALERT_BUSY = false;
+async function checkAlerts(force) {
+  if (!S.R || !S.alerts.length || ALERT_BUSY) return; ALERT_BUSY = true;
+  try {
+    const scan = S.rk + ':' + (S.info?.lastIngest || 0), act = S.alerts.filter(a => a.on && (force === a.id || a.seen !== scan));
+    if (!act.length) return;
+    const need = t => [...new Set(act.filter(a => t.includes(a.type)).flatMap(aKeys))].filter(k => S.byKey.get(k));
+    const ctx = {}, rk = S.rk;
+    const ka = need(['trend', 'group']); if (ka.length) { const r = await ask('analyze', { rk, keys: ka }); ctx.an = new Map(r.items.filter(x => !x.few).map(x => [x.key, x])); }
+    const kr = need(['extreme']); if (kr.length) { const r = await ask('multi', { rk, keys: kr }); ctx.rng = new Map(r.map(x => { const rows = x.rows || []; const last = rows[rows.length - 1]; const prev = rows.filter(q => last && q.d < last.d && q.d > last.d - 30).map(q => q.low); return [x.key, prev.length >= 5 ? { lo: Math.min(...prev), hi: Math.max(...prev) } : null]; })); }
+    if (S.rk !== rk) return;
+    const fresh = [];
+    for (const a of act) {
+      let msgs = [];
+      if (a.type === 'group') {
+        const xs = aKeys(a).map(k => ctx.an?.get(k)).filter(Boolean);
+        if (xs.length) { const m = xs.reduce((s, x) => s + x.vsMean, 0) / xs.length; if (a.op === 'up' ? m >= a.val / 100 : m <= -a.val / 100) msgs.push([`“${a.coll}” is ${pct(m)} vs its 30-day average (${xs.length} items)`, null]); }
+      } else for (const k of aKeys(a)) { const i = S.byKey.get(k), m = aMatch(a, i, ctx); if (m) msgs.push([m, k]); }
+      a.seen = scan;
+      if (!msgs.length) { a.armed = true; continue; }
+      if (a.mode !== 'every' && a.armed === false) continue; // already told you; waits until it stops matching
+      a.armed = false;
+      for (const [msg, k] of msgs.slice(0, 10)) fresh.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), aid: a.id, t: Date.now(), msg, k, coll: a.coll ?? null });
+      if (a.mode !== 'every') a.on = false;
+      if (a.win && D?.notification) D.notification.show({ title: 'cultMidas alert', body: msgs.map(m => m[0]).slice(0, 3).join('\n') }).catch(() => {});
+    }
+    if (fresh.length) { S.hits = [...fresh, ...S.hits].slice(0, 200); const b = document.getElementById('bell'); if (b) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); } }
+    saveAlerts(); if (document.getElementById('amenu')) drawAMenu();
+  } catch (e) { console.warn('alerts', e); } finally { ALERT_BUSY = false; }
+}
+// ----- the bell's panel -----
+let AM = { tab: 'hits', edit: null };
+function closeAMenu() { document.getElementById('amenu')?.remove(); document.getElementById('bell')?.classList.remove('open'); }
+function openAMenu(tab, edit) {
+  closeVMenu(); closeIMenu?.();
+  const b = document.getElementById('bell'); if (!b) return;
+  if (document.getElementById('amenu') && !tab) return closeAMenu();
+  AM = { tab: tab || (S.hits.length ? 'hits' : 'rules'), edit: edit || null };
+  let m = document.getElementById('amenu');
+  if (!m) { m = document.createElement('div'); m.id = 'amenu'; m.className = 'vmenu amenu'; document.body.appendChild(m); m.addEventListener('mousedown', e => e.stopPropagation()); m.addEventListener('click', e => e.stopPropagation()); }
+  const r = b.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px';
+  b.classList.add('open'); drawAMenu();
+}
+const ago = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : fdate(t); };
+function drawAMenu() {
+  const m = document.getElementById('amenu'); if (!m) return;
+  const tabs = `<div class="atabs"><button data-at="hits" class="${AM.tab === 'hits' ? 'on' : ''}">Triggered <span class="mu">${S.hits.length}</span></button><button data-at="rules" class="${AM.tab === 'rules' ? 'on' : ''}">My alerts <span class="mu">${S.alerts.length}</span></button><button data-at="new" class="${AM.tab === 'new' ? 'on' : ''}">+ New</button></div>`;
+  let body = '';
+  if (AM.tab === 'hits') body = S.hits.length ? `<div class="vl">${S.hits.map(h => { const i = h.k && S.byKey?.get(h.k);
+      return `<div class="vr ahit"><button class="vgo" data-ago="${esc(h.id)}">${i ? `<b>${qname(i.n, i.q, i.id ?? i.k)}</b>` : `<b>${esc(h.coll ?? '')}</b>`}<span class="am">${esc(h.msg)}</span><span>${ago(h.t)}</span></button><button class="vic" data-adis="${esc(h.id)}" title="Dismiss">✕</button></div>`; }).join('')}</div><div class="row2"><button class="btn" id="aclear">Clear all</button></div>`
+    : `<div class="vh">Nothing yet. Alerts are checked each time WoW saves Midas.lua (after a /reload or logout).</div>`;
+  else if (AM.tab === 'rules') body = S.alerts.length ? `<div class="vl">${S.alerts.map(a => `<div class="vr arule${a.on ? '' : ' off'}"><button class="vgo" data-aed="${a.id}"><b>${esc(aText(a))}</b><span>${a.mode === 'every' ? 'every time' : 'once'}${a.win ? ' · Windows notification' : ''}${a.on ? '' : ' · done, click to turn back on'}</span></button><button class="sw${a.on ? ' on' : ''}" data-aon="${a.id}" title="${a.on ? 'Pause' : 'Turn on'}"></button><button class="vic" data-adel="${a.id}" title="Delete">✕</button></div>`).join('')}</div>`
+    : `<div class="vh">No alerts yet. Right-click any item and pick <b>Set alert…</b>, or use + New.</div>`;
+  else body = aForm();
+  m.innerHTML = `<div class="vt">Alerts</div>${tabs}${body}`;
+  m.onclick = aClick; if (AM.tab === 'new') aBind();
+}
+function aForm() {
+  const e = AM.edit || {}; const coll = e.coll != null;
+  const t = ATYPE[e.type || 'price'];
+  const tsel = ATYPES.filter(x => coll || x[0] !== 'group').map(([k, l]) => `<option value="${k}"${(e.type || 'price') === k ? ' selected' : ''}>${k === 'extreme' ? 'price extremes' : l}</option>`).join('');
+  const osel = t[2].map(o => `<option${e.op === o ? ' selected' : ''}>${o}</option>`).join('');
+  const vtxt = e.val == null ? (t[3] === 'pct' ? 15 : '') : t[3] === 'gold' ? money(e.val).replace(/ 00s$/, '') : e.val;
+  const who = coll ? `<select class="in" id="awho">${S.colls.map(c => `<option${c.name === e.coll ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`
+    : `<input class="in" id="awho" list="aitems" placeholder="Item name" value="${esc(e.k ? S.byKey?.get(e.k)?.n || '' : '')}"><datalist id="aitems">${(S.R?.items || []).filter(i => i.w || i.listed).slice(0, 4000).map(i => `<option value="${esc(i.n)}">`).join('')}</datalist>`;
+  return `<div class="aform">
+    <div class="seg"><button data-awho="item" class="${coll ? '' : 'on'}">Item</button><button data-awho="coll" class="${coll ? 'on' : ''}"${S.colls.length ? '' : ' disabled'}>Collection</button></div>
+    <label>Tell me when</label>${who}
+    <div class="row2"><select class="in" id="atype">${tsel}</select><select class="in" id="aop">${osel}</select>${t[3] ? `<input class="in" id="aval" style="width:90px" placeholder="${t[3] === 'gold' ? '2g 50s' : t[3] === 'pct' ? '15' : '20'}" value="${esc(vtxt)}">${t[3] === 'pct' ? '<span class="mu">%</span>' : ''}` : ''}</div>
+    <div class="row2"><span class="seg"><button data-amode="once" class="${e.mode !== 'every' ? 'on' : ''}">Once</button><button data-amode="every" class="${e.mode === 'every' ? 'on' : ''}">Every time</button></span>${D?.notification ? `<label class="chk"><input type="checkbox" id="awin"${e.win ? ' checked' : ''}> Windows notification</label>` : ''}</div>
+    <div class="vh" id="aprev"></div>
+    <div class="row2"><button class="btn pri" id="asave">${e.id ? 'Save changes' : 'Set alert'}</button>${e.id ? '<button class="lnk" data-at="rules">Cancel</button>' : ''}</div></div>`;
+}
+function aRead() {
+  const e = AM.edit || {}; const coll = e.coll != null;
+  const who = document.getElementById('awho')?.value.trim() || '';
+  const type = document.getElementById('atype').value, t = ATYPE[type], op = document.getElementById('aop').value;
+  const raw = document.getElementById('aval')?.value;
+  const a = { ...e, type, op, mode: e.mode || 'once', win: !!document.getElementById('awin')?.checked };
+  if (coll) { a.coll = who; delete a.k; } else { const lw = who.toLowerCase(); const i = (S.R?.items || []).find(x => x.n.toLowerCase() === lw) || (S.R?.items || []).find(x => x.n.toLowerCase().startsWith(lw)); a.k = i?.k; a.n = i?.n; delete a.coll; }
+  if (t[3] === 'gold') a.val = parseMoney(raw); else if (t[3]) { const v = parseFloat(raw); a.val = isFinite(v) && v >= 0 ? v : null; } else delete a.val;
+  const err = !coll && !a.k ? 'Pick an item from the list.' : coll && !a.coll ? 'Pick a collection.' : t[3] && a.val == null ? (t[3] === 'gold' ? 'Type a price, like 2g or 2g 50s.' : 'Type a number.') : '';
+  return [a, err];
+}
+function aBind() {
+  const m = document.getElementById('amenu'), prev = () => { const [a, err] = aRead(); m.querySelector('#aprev').innerHTML = err ? `<span class="mu">${esc(err)}</span>` : 'Alert when ' + esc(aText(a)) + '.'; };
+  m.querySelector('#atype').onchange = () => { const [a] = aRead(); AM.edit = { ...a, op: ATYPE[a.type][2][0], val: null }; drawAMenu(); };
+  for (const id of ['awho', 'aop', 'aval', 'awin']) { const el = m.querySelector('#' + id); if (el) { el.oninput = prev; el.onchange = prev; } }
+  prev();
+}
+async function aClick(e) {
+  e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.at) { AM.tab = d.at; if (d.at === 'new' && !AM.edit?.type) AM.edit = AM.edit || {}; if (d.at !== 'new') AM.edit = null; return drawAMenu(); }
+  if (d.awho) { const [a] = aRead(); AM.edit = d.awho === 'coll' ? { ...a, coll: S.colls[S.coll]?.name || S.colls[0]?.name, k: undefined, type: a.type === 'group' ? 'group' : a.type } : { ...a, coll: undefined, type: a.type === 'group' ? 'price' : a.type }; if (d.awho === 'item') delete AM.edit.coll; return drawAMenu(); }
+  if (d.amode) { const [a] = aRead(); AM.edit = { ...a, mode: d.amode }; return drawAMenu(); }
+  if (b.id === 'asave') {
+    const [a, err] = aRead(); if (err) return aBind();
+    if (a.win && D?.permissions) { try { const r = await D.permissions.request(['notifications']); if (r.notifications !== 'granted') a.win = false; } catch { a.win = false; } }
+    a.on = true; a.armed = true; delete a.seen;
+    if (a.id) S.alerts = S.alerts.map(x => x.id === a.id ? a : x); else { a.id = Date.now().toString(36); a.made = Date.now(); S.alerts.push(a); }
+    AM = { tab: 'rules', edit: null }; saveAlerts(); drawAMenu(); return checkAlerts(a.id);
+  }
+  if (d.aed) { AM = { tab: 'new', edit: { ...S.alerts.find(a => a.id === d.aed) } }; return drawAMenu(); }
+  if (d.aon) { const a = S.alerts.find(x => x.id === d.aon); a.on = !a.on; if (a.on) { a.armed = true; delete a.seen; } saveAlerts(); drawAMenu(); return a.on && checkAlerts(a.id); }
+  if (d.adel) { const row = b.closest('.vr'); if (!row.classList.contains('cf')) { row.classList.add('cf'); b.textContent = 'Delete?'; return; } S.alerts = S.alerts.filter(a => a.id !== d.adel); saveAlerts(); return drawAMenu(); }
+  if (d.adis) { S.hits = S.hits.filter(h => h.id !== d.adis); saveAlerts(); return drawAMenu(); }
+  if (b.id === 'aclear') { S.hits = []; saveAlerts(); return drawAMenu(); }
+  if (d.ago) { const h = S.hits.find(x => x.id === d.ago); closeAMenu(); if (h?.k && S.byKey.get(h.k)) { if (SPLIT()) usePane(S.focus); S.chMode = 'item'; openItem(h.k); } else if (h?.coll != null) { const ci = S.colls.findIndex(c => c.name === h.coll); if (ci >= 0) { if (SPLIT()) usePane(S.focus); S.coll = ci; S.chMode = 'coll'; setTab('charts'); } } }
+}
+addEventListener('mousedown', e => { if (!e.target.closest('#amenu,#bell')) closeAMenu(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeAMenu(); });
+addEventListener('resize', closeAMenu);
+
 // ===== Right-click item menu =================================================
 // Reading only: watchlist edits stay in game, since WoW rewrites Midas.lua on logout.
 function closeIMenu() { document.getElementById('imenu')?.remove(); }
@@ -1333,6 +1504,7 @@ document.addEventListener('contextmenu', e => {
   if (key) rows.push(['chart', 'Open price chart'], ['book', 'Open offer book'], ['ana', 'Analyze trend']);
   if (key && coll) rows.push(['coll', coll.keys.includes(key) ? `Already in “${coll.name}”` : `Add to “${coll.name}”`, coll.keys.includes(key)]);
   if (sk.length) rows.push(['-'], ...sk.slice(0, 3).map(([sid, v, how]) => ['ts:' + sid + ':' + v, `Tradeskills: ${how} ${SKILL.get(sid).n}`]));
+  if (key) rows.push(['alert', 'Set alert…']);
   rows.push(['-'], ['copy', 'Copy name for AH search']);
   if (id) rows.push(['wh', 'Open on Wowhead']);
   const m = document.createElement('div'); m.id = 'imenu'; m.className = 'imenu';
@@ -1344,6 +1516,7 @@ document.addEventListener('contextmenu', e => {
   m.addEventListener('click', async ev => {
     ev.stopPropagation(); const b = ev.target.closest('button[data-im]'); if (!b) return; const a = b.dataset.im; closeIMenu(); if (SPLIT()) usePane(P);
     if (a === 'chart' || a === 'book' || a === 'ana') { S.chMode = 'item'; S.chView = a === 'book' ? 'book' : 'chart'; openItem(key); if (a === 'ana') analyzeItem(key); return; }
+    if (a === 'alert') return openAMenu('new', { k: key, type: 'price', op: 'above', mode: 'once', val: i?.cur ? Math.round(i.cur * 1.15 / 100) * 100 : null });
     if (a === 'coll') { coll.keys.push(key); saveColls(); if (S.tab === 'charts') render(); return; }
     if (a.startsWith('ts:')) { const [, sid, v] = a.split(':'); S.tsSkill = +sid; S.tsView = v; S.tsQ = nm; S._tsEnter = true; return setTab('crafting'); }
     if (a === 'copy') { try { await navigator.clipboard.writeText(nm); } catch { const t = document.createElement('textarea'); t.value = nm; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } setStatus(`Copied “${nm}”: paste it into the AH search box in game`); return; }
@@ -1353,7 +1526,7 @@ document.addEventListener('contextmenu', e => {
 addEventListener('mousedown', e => { if (!e.target.closest('#imenu')) closeIMenu(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeIMenu(); });
 addEventListener('blur', closeIMenu);
-document.addEventListener('scroll', closeIMenu, true);
+addEventListener('wheel', e => { if (!e.target.closest?.('#imenu')) closeIMenu(); }, { passive: true }); // a scroll the page makes by itself (a preview redraw) must not close it
 
 // ===== Events ===============================================================
 function setTab(t) { const changed = S.tab !== t; S.tab = t; S._enter = changed; if (SPLIT()) { savePanes(); render(); $('#main').scrollTop = 0; return; } store.set('tab', t); if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); render(); $('#main').scrollTop = 0; }
@@ -1363,6 +1536,7 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-key],th[data-sort],.tile'); if (!t) return;
   const ds = t.dataset;
   if (t.id === 'split') { closeVMenu(); return toggleSplit(); }
+  if (t.id === 'bell') return openAMenu();
   if (t.id === 'vsave') return openVMenu('save');
   if (t.id === 'vlist') return openVMenu('list');
   if (ds.pmax != null) { S.focus = +ds.pmax; return toggleSplit(); }
@@ -1385,6 +1559,8 @@ document.addEventListener('click', async e => {
   if (ds.coll) { S.coll = +ds.coll; S.analysis = null; return render(); }
   if (ds.colladd) { S.colls[S.coll].keys.push(ds.colladd); saveColls(); S.collQ = ''; return render(); }
   if (ds.collrm) { const c = S.colls[S.coll]; c.keys = c.keys.filter(k => k !== ds.collrm); saveColls(); return render(); }
+  if (ds.aset) { const it = S.byKey.get(ds.aset); return openAMenu('new', { k: ds.aset, type: 'price', op: 'above', mode: 'once', val: it?.cur ? Math.round(it.cur * 1.15 / 100) * 100 : null }); }
+  if (ds.acoll) return openAMenu('new', { coll: S.colls[S.coll]?.name, type: 'group', op: 'up', val: 10, mode: 'once' });
   if (ds.addcoll) { const c = S.colls[S.coll] || S.colls[0]; if (!c.keys.includes(ds.addcoll)) c.keys.push(ds.addcoll); saveColls(); t.textContent = '✓ In ' + c.name; return; }
   if (ds.open) return loadPath(ds.open);
   if (ds.set) { const v = !store.get(ds.set, ds.def === '1'); store.set(ds.set, v); if (ds.set === 'tray' && D?.tray) { if (v) { try { await D.permissions.request(['menu-bar']); await setTray(); } catch { store.set('tray', false); } } else D.tray.remove().catch(() => {}); } if (ds.set === 'notify' && v && D?.notification) { try { const r = await D.permissions.request(['notifications']); if (r.notifications !== 'granted') store.set('notify', false); } catch { store.set('notify', false); } } return render(); }
@@ -1428,6 +1604,6 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (!SP
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) loadFile(f); });
 
-initDesktop().then(loadColls).then(loadViews).then(tsBoot);
+initDesktop().then(loadColls).then(loadViews).then(loadAlerts).then(tsBoot);
 window.__midas = { S, loadFile, parseText };
 }
