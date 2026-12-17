@@ -19,13 +19,13 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 
 ## What's new
 
-### 1.6.0 · Alerts
+### 1.6 · Alerts
 A 🔔 next to the grid button glows with a red count when something you're watching moves. Right-click any item (or use
 **🔔 Alert** on a chart or collection) and set a rule like *Large Glowing Shard: price rises above 2g*: price above or below an
 amount, % vs Fair, % vs the 30-day average, BUY/SELL, new 30-day lows and highs, low supply, or a whole collection moving.
 Fire once or every time, with an optional Windows notification. **Clear all** empties the list.
 
-<!-- alerts gif -->
+![Alerts in cultMidas 1.6: right-click Set alert, the bell lights up, open the alert, clear all](docs/images/detailed/9-alerts.gif)
 
 <details><summary>Earlier updates</summary>
 

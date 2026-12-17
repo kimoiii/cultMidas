@@ -269,3 +269,5 @@ body,#win,.card,th,.in,.seg,.btn,.tile{transition:background-color .35s,border-c
 .aform .row2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .aform select.in,.aform input.in{min-width:0}
 .aform .chk{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--sub)}
+.aform .in:not(#awho),#ddin{background-image:none;padding-left:8px}
+.aform #awho{padding-left:26px}
