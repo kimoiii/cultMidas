@@ -1276,7 +1276,7 @@ function vSettings() {
   const sw = (k, d) => `<button class="sw${store.get(k, d) ? ' on' : ''}" data-set="${k}" data-def="${d ? 1 : 0}" aria-label="toggle"></button>`;
   const p = S.file?.path || S.file?.name || 'none yet';
   return `<div style="display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;max-width:1000px">
-    <div class="list"><button class="on" data-jump="appearance">Appearance</button><button data-jump="datafile">Data file</button>${hasFs() ? '<button data-jump="savefolder">Save folder</button>' : ''}</div>
+    <div class="list"><button class="on" data-jump="appearance">Appearance</button><button data-jump="datafile">Data file</button>${hasFs() ? '<button data-jump="savefolder">Save folder</button>' : ''}${D?.update ? '<button data-jump="updates">Updates</button>' : ''}</div>
     <div style="display:flex;flex-direction:column;gap:6px">
       <div id="appearance" style="font:500 16px Inter,sans-serif">Appearance</div>
       <div class="themes">${THEMES.map(([id, n, d]) => `<button class="theme${(document.documentElement.dataset.mtheme || 'midas') === id ? ' on' : ''}" data-theme="${id}" data-mtheme="${id}"><span class="sw4"><i style="background:var(--bg0)"></i><i style="background:var(--bg2)"></i><i style="background:var(--ac)"></i><i style="background:var(--green)"></i></span><b>${n}</b><span class="hint">${d}</span></button>`).join('')}</div>
@@ -1288,6 +1288,10 @@ function vSettings() {
       <div class="setrow"><div class="t"><b>Icon in the system tray</b><div>Right-click it to reload the data or bring the window back.</div></div>${sw('tray', false)}</div>` : '<div class="hint">Install the app to have it open and reload Midas.lua by itself.</div>'}
       ${hasFs() && D.net ? `<div class="setrow"><div class="t"><b>Item icons</b><div>Icons from Wowhead's Forever database, loaded as you scroll.</div></div>${sw('icons', true)}</div>
       <div class="setrow"><div class="t"><b>Item tooltips</b><div>Hover an item for its tooltip from outof.games, kept on this PC after the first look.</div></div>${sw('tooltips', true)}</div>` : '<div class="hint">Item icons and tooltips come from the internet, so they are in the standalone Windows app only.</div>'}
+      ${D?.update ? `<div id="updates" style="font:500 16px Inter,sans-serif;margin-top:10px">Updates</div>
+      <div class="hint">New versions come from the cultMidas page on GitHub. Nothing is installed: the new exe goes next to this one.</div>
+      <div id="updbox">${updHTML()}</div>
+      <div class="setrow"><div class="t"><b>Check once a day</b><div>Shows an Update button at the top when a new version is out.</div></div>${sw('updAuto', true)}</div>` : ''}
       ${hasFs() ? `<div id="savefolder" style="font:500 16px Inter,sans-serif;margin-top:10px">Save folder</div>
       <div class="hint">Where cultMidas keeps your collections, saved views and recipe updates. Midas.lua itself stays where WoW puts it.</div>
       <div class="setrow"><div class="t"><b>Folder</b><div id="ddir">${esc(showDir(DIR()))}${DIR() === DATA_DEF ? ' (default)' : ''}</div></div>${D.dialog ? '<button class="btn" data-act="ddpick">Choose folder…</button>' : ''}${DIR() !== DATA_DEF ? '<button class="btn" data-act="ddreset">Back to Documents</button>' : ''}</div>
@@ -1484,6 +1488,49 @@ addEventListener('mousedown', e => { if (!e.target.closest('#amenu,#bell')) clos
 addEventListener('keydown', e => { if (e.key === 'Escape') closeAMenu(); });
 addEventListener('resize', closeAMenu);
 
+// ===== Updates ===============================================================
+// The standalone app asks the project's GitHub page for its newest release.
+const UPD = { st: 'idle', info: null, rel: null, err: null, got: 0, total: 0, file: null };
+const vnum = v => String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function updCheck(quiet) {
+  if (!D?.update) return; UPD.info ??= await D.update.info();
+  if (UPD.st === 'downloading') return;
+  UPD.st = 'checking'; UPD.err = null; if (!quiet) updDraw();
+  const r = await D.update.check(); store.set('updChecked', Date.now());
+  if (r.error) { UPD.st = 'error'; UPD.err = r.error; }
+  else { UPD.rel = r; UPD.st = newer(r.version, UPD.info.version) ? 'available' : 'current'; }
+  updDraw();
+}
+function updDraw() {
+  const pill = document.getElementById('upd');
+  if (pill) { pill.hidden = UPD.st !== 'available' && UPD.st !== 'ready' && UPD.st !== 'downloading'; pill.textContent = UPD.st === 'ready' ? 'Restart to update' : UPD.st === 'downloading' ? 'Updating… ' + (UPD.total ? Math.floor(UPD.got / UPD.total * 100) + '%' : '') : 'Update ' + (UPD.rel?.version || ''); }
+  const el = document.getElementById('updbox'); if (el) el.innerHTML = updHTML();
+}
+function updHTML() {
+  if (!D?.update) return '<div class="hint">Updates are checked by the standalone Windows app.</div>';
+  const v = UPD.info?.version || '', r = UPD.rel;
+  const notes = r?.notes ? `<div class="updnotes">${esc(r.notes.replace(/\r|\*\*/g, '').split('\n').filter(l => l.trim()).slice(0, 8).join('\n'))}</div>` : '';
+  let st = '';
+  if (UPD.st === 'checking') st = '<span class="a">Checking GitHub…</span>';
+  else if (UPD.st === 'current') st = `<span class="g">You have the newest version.</span>`;
+  else if (UPD.st === 'error') st = `<span class="r">${esc(UPD.err)}</span>`;
+  else if (UPD.st === 'available') st = `<b class="a">cultMidas ${esc(r.version)} is out.</b>${notes}<div class="row2">${UPD.info?.portable && r.asset ? '<button class="btn pri" data-act="upddl">Download and restart</button>' : ''}<a class="lnk" href="${esc(r.page)}" target="_blank" rel="noopener">See it on GitHub</a></div>`;
+  else if (UPD.st === 'downloading') st = `<span class="a">Downloading ${esc(r.version)}…</span><div class="bar updbar"><i style="width:${UPD.total ? UPD.got / UPD.total * 100 : 3}%"></i></div><span class="hint">${(UPD.got / 1e6).toFixed(1)} of ${(UPD.total / 1e6).toFixed(1)} MB</span>`;
+  else if (UPD.st === 'ready') st = `<b class="g">${esc(r.version)} is downloaded and checked.</b><div class="row2"><button class="btn pri" data-act="updgo">Restart now</button><span class="hint">Your settings and files stay as they are. The old exe is removed after the restart.</span></div>`;
+  const last = store.get('updChecked', 0);
+  return `<div class="setrow"><div class="t"><b>cultMidas ${esc(v)}</b><div>${last ? 'Last checked ' + fdt(last) : 'Not checked yet'}</div></div><button class="btn" data-act="updcheck"${UPD.st === 'checking' || UPD.st === 'downloading' ? ' disabled' : ''}>Check for updates</button></div>
+    <div class="updst">${st}</div>`;
+}
+async function updDownload() {
+  const r = UPD.rel; if (!r?.asset) return;
+  UPD.st = 'downloading'; UPD.got = 0; UPD.total = r.asset.size; updDraw();
+  try { const res = await D.update.download(r.asset, (g, t) => { UPD.got = g; UPD.total = t || UPD.total; updDraw(); }); UPD.file = res.path; UPD.st = 'ready'; }
+  catch (e) { UPD.st = 'error'; UPD.err = 'Download failed: ' + (e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
+  updDraw();
+}
+async function updBoot() { if (!D?.update) return; UPD.info = await D.update.info(); updDraw(); if (store.get('updAuto', true) && Date.now() - store.get('updChecked', 0) > 864e5) setTimeout(() => updCheck(true), 8000); }
+
 // ===== Right-click item menu =================================================
 // Reading only: watchlist edits stay in game, since WoW rewrites Midas.lua on logout.
 function closeIMenu() { document.getElementById('imenu')?.remove(); }
@@ -1536,6 +1583,7 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-key],th[data-sort],.tile'); if (!t) return;
   const ds = t.dataset;
   if (t.id === 'split') { closeVMenu(); return toggleSplit(); }
+  if (t.id === 'upd') { if (UPD.st === 'ready') { try { await D.update.restart(UPD.file); } catch {} return; } if (SPLIT()) toggleSplit(); setTab('settings'); setTimeout(() => document.getElementById('updates')?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }), 60); return; }
   if (t.id === 'bell') return openAMenu();
   if (t.id === 'vsave') return openVMenu('save');
   if (t.id === 'vlist') return openVMenu('list');
@@ -1579,6 +1627,9 @@ document.addEventListener('click', async e => {
     let to = act === 'ddreset' ? DATA_DEF : act === 'ddgo' ? ($('#ddin')?.value || '') : await D.dialog.pickFolder(DIR());
     if (!to) return; return ddMove(to);
   }
+  if (act === 'updcheck') return updCheck();
+  if (act === 'upddl') return updDownload();
+  if (act === 'updgo') { try { await D.update.restart(UPD.file); } catch (e) { UPD.st = 'error'; UPD.err = String(e.message || e); updDraw(); } return; }
   if (act === 'change') { if (hasFs()) { store.set('path', null); S.R = null; S.info = null; S.file = null; setTab('start'); } else { const i = document.createElement('input'); i.type = 'file'; i.accept = '.lua,.bak'; i.onchange = () => i.files[0] && loadFile(i.files[0]); i.click(); } return; }
   if (t.id === 'reload') return reload();
   if (ds.key && (t.tagName !== 'BUTTON' || t.closest('.list'))) return openItem(ds.key);
@@ -1604,6 +1655,6 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (!SP
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) loadFile(f); });
 
-initDesktop().then(loadColls).then(loadViews).then(loadAlerts).then(tsBoot);
+initDesktop().then(loadColls).then(loadViews).then(loadAlerts).then(tsBoot).then(updBoot);
 window.__midas = { S, loadFile, parseText };
 }

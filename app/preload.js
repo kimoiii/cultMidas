@@ -30,6 +30,12 @@ contextBridge.exposeInMainWorld('midasDesktop', {
   net: {
     get: url => ipcRenderer.invoke('net-get', String(url)),
   },
+  update: {
+    info: () => ipcRenderer.invoke('upd-info'),
+    check: () => ipcRenderer.invoke('upd-check'),
+    download: (asset, onProgress) => { const h = (e, got, total) => onProgress && onProgress(got, total); ipcRenderer.on('upd-progress', h); return ipcRenderer.invoke('upd-download', asset).finally(() => ipcRenderer.removeListener('upd-progress', h)); },
+    restart: p => ipcRenderer.invoke('upd-restart', p),
+  },
   dialog: { pickFolder: start => ipcRenderer.invoke('pick-folder', start) },
   notification: { show: async o => { new Notification('cultMidas', { body: o.body }); } },
 });

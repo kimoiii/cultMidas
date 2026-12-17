@@ -19,6 +19,11 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 
 ## What's new
 
+### 1.7 · Update from inside the app
+No more checking this page for new versions. When one is out, an **Update** button appears at the top of cultMidas (it checks
+once a day), or use **Settings → Updates → Check for updates**. One click downloads the new exe next to the old one, checks it
+against GitHub's copy, restarts into it and removes the old exe. Your settings and files stay as they are.
+
 ### 1.6 · Alerts
 A 🔔 next to the grid button glows with a red count when something you're watching moves. Right-click any item (or use
 **🔔 Alert** on a chart or collection) and set a rule like *Large Glowing Shard: price rises above 2g*: price above or below an
@@ -112,6 +117,11 @@ or logout). What matched shows on the bell, with an optional Windows notificatio
 
 ### Can I edit my watchlist here?
 No, keep doing that in game. WoW rewrites Midas.lua when you log out, so changes made outside the game would be lost.
+
+### How do I update?
+cultMidas checks for new versions once a day and shows an **Update** button at the top when one is out. You can also check any
+time in **Settings → Updates**. Updating from 1.6 or older: download 1.7 from [Releases](../../releases/latest) once; after that
+it updates itself.
 
 ### Why does Windows warn me when I open it?
 The exe isn't code-signed, so SmartScreen doesn't know it yet. Click **More info**, then **Run anyway**.

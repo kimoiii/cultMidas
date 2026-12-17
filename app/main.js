@@ -59,3 +59,54 @@ ipcMain.handle('pick-folder', async (e, start) => {
   return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
 });
 ipcMain.handle('show', () => { win.show(); win.focus(); });
+// ----- updates: new releases come from the project's GitHub page -----
+// The portable exe can't replace itself while it runs, so a new version is
+// downloaded next to it, checked, started, and the old exe is removed by the
+// new one once this one has quit.
+const REPO = 'kimoiii/cultMidas';
+const fsx = require('fs'), crypto = require('crypto');
+const exeNow = () => process.env.PORTABLE_EXECUTABLE_FILE || null;
+const isOurExe = p => /^cultMidas-[\d.]+-portable\.exe$/i.test(path.basename(p || ''));
+ipcMain.handle('upd-info', () => ({ version: app.getVersion(), portable: !!exeNow(), repo: REPO }));
+ipcMain.handle('upd-check', async () => {
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 20000);
+  try {
+    const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'cultMidas' }, signal: ac.signal });
+    if (r.status === 404) return { error: 'No published release found yet.' };
+    if (r.status !== 200) return { error: 'GitHub answered ' + r.status };
+    const j = await r.json(); const a = (j.assets || []).find(x => /-portable\.exe$/i.test(x.name));
+    return { tag: j.tag_name, version: String(j.tag_name || '').replace(/^v/i, ''), name: j.name, notes: String(j.body || '').slice(0, 4000), page: j.html_url, published: j.published_at,
+      asset: a ? { name: a.name, size: a.size, url: a.browser_download_url, sha256: /^sha256:([0-9a-f]{64})$/i.exec(a.digest || '')?.[1] || null } : null };
+  } catch (e) { return { error: e.name === 'AbortError' ? 'GitHub took too long to answer.' : String(e.message || e) }; }
+  finally { clearTimeout(to); }
+});
+ipcMain.handle('upd-download', async (e, asset) => {
+  const cur = exeNow(); if (!cur) throw new Error('Updating only works in the portable exe.');
+  const u = new URL(asset.url);
+  if (u.protocol !== 'https:' || u.hostname !== 'github.com' || !u.pathname.startsWith(`/${REPO}/releases/download/`) || !isOurExe(asset.name)) throw new Error('That download is not a cultMidas release.');
+  const dest = path.join(path.dirname(cur), path.basename(asset.name)), part = dest + '.part';
+  const r = await net.fetch(asset.url, { headers: { 'User-Agent': 'cultMidas' } });
+  if (r.status !== 200) throw new Error('GitHub answered ' + r.status);
+  const total = +r.headers.get('content-length') || asset.size || 0, hash = crypto.createHash('sha256'), out = fsx.createWriteStream(part);
+  let got = 0, last = 0; const rd = r.body.getReader();
+  try {
+    for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; hash.update(value); if (!out.write(Buffer.from(value))) await new Promise(res => out.once('drain', res)); if (Date.now() - last > 150) { last = Date.now(); e.sender.send('upd-progress', got, total); } }
+    await new Promise((res, rej) => out.end(err => err ? rej(err) : res()));
+  } catch (err) { out.destroy(); try { fsx.unlinkSync(part); } catch {} throw err; }
+  const sum = hash.digest('hex');
+  if ((asset.size && got !== asset.size) || (asset.sha256 && sum !== asset.sha256.toLowerCase())) { try { fsx.unlinkSync(part); } catch {} throw new Error("The download didn't match GitHub's copy, so it was thrown away."); }
+  fsx.renameSync(part, dest); e.sender.send('upd-progress', got, got);
+  return { path: dest, checked: asset.sha256 ? 'sha256' : 'size' };
+});
+ipcMain.handle('upd-restart', (e, p) => {
+  const cur = exeNow(); if (!cur || !isOurExe(p) || path.dirname(p) !== path.dirname(cur) || !fsx.existsSync(p)) throw new Error('Nothing to restart into.');
+  require('child_process').spawn(p, ['--replaced=' + cur], { detached: true, stdio: 'ignore' }).unref();
+  setTimeout(() => app.quit(), 300); return true;
+});
+// started by the old version: remove its exe once it has quit (same folder, our own file name only)
+{
+  const arg = process.argv.find(a => a.startsWith('--replaced=')); const old = arg && arg.slice(11);
+  if (old && isOurExe(old) && exeNow() && path.dirname(old) === path.dirname(exeNow()) && path.resolve(old) !== path.resolve(exeNow())) {
+    let n = 0; const t = setInterval(() => { try { fsx.unlinkSync(old); clearInterval(t); } catch (err) { if (err.code === 'ENOENT' || ++n > 20) clearInterval(t); } }, 1500);
+  }
+}
