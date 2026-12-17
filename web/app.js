@@ -835,7 +835,7 @@ function vCharts() {
   const i = S.byKey.get(S.item);
   if (SPLIT()) {
     const pick = hits ? `<div class="list scroll" style="max-height:150px">${rec.map(x => `<button data-key="${esc(x.k)}" class="${x.k === S.item ? 'on' : ''}">${qname(x.n, x.q, x.id ?? x.k)}</button>`).join('')}</div>` : '';
-    const sel = `<select class="in" id="chsel" style="flex:1;min-width:0;background-image:none;padding-left:8px">${(i && !rec.includes(i) ? [i, ...rec] : rec).slice(0, 40).map(x => `<option value="${esc(x.k)}"${x.k === S.item ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select>`;
+    const sel = `<select class="in" id="chsel" style="flex:1;min-width:0;background-image:none;padding-left:8px">${(i ? [i, ...rec.filter(x => x !== i)] : rec).slice(0, 40).map(x => `<option value="${esc(x.k)}"${x.k === S.item ? ' selected' : ''}>${esc(x.n)}</option>`).join('')}</select>`;
     var side = `<div style="display:flex;flex-direction:column;gap:6px"><div class="row2" style="flex-wrap:nowrap">${modeSeg()}<input class="in" id="chq" placeholder="Search item…" value="${esc(S.chQ)}" style="flex:1;min-width:0">${hits ? '' : sel}</div>${pick}</div>`;
   } else var side = `<div style="display:flex;flex-direction:column;gap:6px;min-height:0">${modeSeg()}<input class="in" id="chq" placeholder="Search item…" value="${esc(S.chQ)}"><div class="lbl">${recLabel}</div><div class="list scroll" style="flex:1">${rec.map(x => `<button data-key="${esc(x.k)}" class="${x.k === S.item ? 'on' : ''}">${qname(x.n, x.q, x.id ?? x.k)}</button>`).join('')}</div></div>`;
   const G = SPLIT() ? 'display:flex;flex-direction:column;gap:8px;height:100%' : 'display:grid;grid-template-columns:200px minmax(0,1fr);gap:10px;height:100%';

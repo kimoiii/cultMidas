@@ -18,9 +18,7 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 > **Get the original Midas addon:** [GitHub](https://github.com/RebboLOL/Midas) · [CurseForge](https://www.curseforge.com/wow/addons/midas). cultMidas needs it installed in game.
 
 ![cultMidas: unofficial companion for the Midas addon](docs/images/1-what-is-this.png)
-![How cultMidas works](docs/images/2-how-it-works.png)
-![Collections and trend analysis](docs/images/3-analysis.png)
-![Tradeskills, net worth and split view](docs/images/4-crafting-portfolio.png)
+![What cultMidas adds to Midas](docs/images/detailed/1-what-cultmidas-adds.png)
 
 ## What it does for you
 
@@ -37,7 +35,31 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 3. Click **Find my Midas.lua**, or drop the file onto the window.
 4. Scan in game, `/reload`, done.
 
-## Features
+## What cultMidas adds
+
+### Check the AH without logging in
+![Check the AH without logging in](docs/images/2-how-it-works.png)
+![Live icons, Wowhead tooltips and auto-reload](docs/images/detailed/2-outside-the-game.png)
+
+### Collections
+![Collections: group items and read the whole group](docs/images/detailed/3-collections.png)
+
+### Analyze trend for one item
+![Is it cheap right now? Single-item trend analysis](docs/images/detailed/4-item-analysis.png)
+
+### Split view and saved views
+![Split view with four tabs, saved as named views](docs/images/detailed/5-split-view-saved-views.gif)
+
+### Right-click menu
+![Right-click any item for its chart, analysis, tradeskills, AH search name or Wowhead](docs/images/detailed/6-right-click-menu.png)
+
+### Tradeskills profit
+![What should I craft today? Recipes ranked by profit](docs/images/detailed/7-tradeskills-profit.png)
+
+### Themes
+![12 colour themes and smooth animations](docs/images/detailed/8-themes.png)
+
+### At a glance
 
 | | |
 |---|---|
