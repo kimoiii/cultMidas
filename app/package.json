@@ -36,5 +36,10 @@
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
+  },
+  "scripts": {
+    "web": "sh ../web/build.sh && rm -rf web && cp -r ../web/dist web && cp icon.png web/",
+    "start": "npm run web && electron .",
+    "dist": "npm run web && electron-builder --win portable --x64 --publish never"
   }
 }
