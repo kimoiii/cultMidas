@@ -101,7 +101,10 @@ function realm(rk) {
   for (const d in nwT) { const s = nwT[d]; if (isObj(s) && typeof s.t === 'number') nw.push({ d: +d, t: s.t, m: s.m || 0, c: s.c || {}, ch: s.chars || {} }); }
   nw.sort((a, b) => a.d - b.d);
   const nwi = list(DB.nwi && DB.nwi[rk]).filter(p => isObj(p) && p.t != null).map(p => ({ ts: p.ts, t: p.t, c: p.c || {} }));
-  const chars = charsOf(rk).map(({ key, c }) => ({ key, name: c.name || key.split('-')[0], money: c.money || 0, dead: !!c.dead }));
+  const invOf = c => { const out = {}; for (const b of ['bags', 'bank', 'mail']) { const t = c[b]; if (isObj(t)) for (const id in t) if (typeof t[id] === 'number') out[id] = (out[id] || 0) + t[id]; } return out; };
+  // recipes a character knows (Midas 1.4.4+ reads them when a profession window opens)
+  const knownOf = key => { const k = isObj(DB.crafts) && DB.crafts[key]; if (!isObj(k)) return null; const ids = t => isObj(t) ? Object.keys(t).filter(x => t[x]).map(Number) : []; return { items: ids(k.items), ench: ids(k.ench) }; };
+  const chars = charsOf(rk).map(({ key, c }) => ({ key, name: c.name || key.split('-')[0], money: c.money || 0, dead: !!c.dead, inv: invOf(c), loc: { bags: isObj(c.bags) ? c.bags : {}, bank: isObj(c.bank) ? c.bank : {}, mail: isObj(c.mail) ? c.mail : {} }, invTs: Math.max(c.bagsTs || 0, c.bankTs || 0, c.mailTs || 0), bank: !!c.bankTs, known: knownOf(key) }));
   // trades
   const trades = [];
   for (const e of list(DB.trade && DB.trade.log)) {

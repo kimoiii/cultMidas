@@ -291,3 +291,17 @@ body,#win,.card,th,.in,.seg,.btn,.tile{transition:background-color .35s,border-c
 .decard .dech>div.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}
 .decard .dech>div.on .lbl{color:var(--ac)}
 .decard .detab td,.decard .detab th{padding:3px 8px}
+/* craft from what you have */
+.tsk.tshave i{font-style:normal;font-size:16px;width:22px;text-align:center}
+.tsk.tshave{border-color:var(--bdl);color:var(--tx)}
+.tshavebig{display:flex;gap:12px;align-items:center;text-align:left;width:100%;cursor:pointer;color:var(--tx);font:inherit;margin-bottom:10px;border:1px solid var(--bdl)}
+.tshavebig:hover{border-color:var(--ac)}
+.tshavebig>i{font-style:normal;font-size:28px}.tshavebig b{display:block;font:500 15px Inter,sans-serif;margin-bottom:2px}
+.chip.short{border-color:var(--red)}.chip.short>b{color:var(--red)}
+.chip .wh{display:block;width:100%;font-size:10.5px;color:var(--mu);margin-top:1px}.chip .wh i{font-style:normal;color:var(--sub)}
+.chip:has(.wh){flex-wrap:wrap;border-radius:8px;padding:2px 7px 2px 2px}
+.tsfil{margin:0 0 8px;gap:12px}.tsfil label{display:flex;align-items:center;gap:5px;color:var(--sub);font-size:12px}.tsfil .in{width:80px;background-image:none;padding-left:8px}
+.chk{padding:3px 9px;border:1px solid var(--bd);border-radius:5px;background:transparent;color:var(--mu);cursor:pointer;font:500 12px Inter,sans-serif}
+.chk.on{color:var(--tx);border-color:var(--ac)}.chk.on::before{content:'✓ ';color:var(--ac)}
+td.hvr{max-width:none;white-space:normal;height:auto;overflow:visible;padding-top:3px;padding-bottom:3px}
+.chip .wh{white-space:nowrap}

@@ -66,7 +66,7 @@ const S = {
   fair: store.get('fair', true), myTrades: store.get('myTrades', true), ma: store.get('ma', false),
   wlMode: 'watch', wlQ: '', wlSort: store.get('wlSort', ['delta', 1]), wlLimit: 300, trView: 'hist', trQ: '', trSort: ['ts', -1],
   chQ: '', chView: 'chart', chMode: store.get('chMode', 'item'), recent: store.get('recent', []), file: null, loadedAt: 0, mtime: 0, error: null, busy: false,
-  tsSkill: store.get('tsSkill', null), tsView: 'craft', tsBasis: store.get('tsBasis', 'cur'), tsQ: '', colls: store.get('colls', [{ name: 'My collection', keys: [] }]), coll: 0, collMode: 'index', collTf: '1M', collQ: '', analysis: null, collData: null,
+  tsSkill: store.get('tsSkill', null), tsView: 'craft', tsBasis: store.get('tsBasis', 'cur'), tsQ: '', tsWho: store.get('tsWho', ''), colls: store.get('colls', [{ name: 'My collection', keys: [] }]), coll: 0, collMode: 'index', collTf: '1M', collQ: '', analysis: null, collData: null,
 };
 // ===== Split view: up to 4 tabs at once ====================================
 // Each pane keeps its own copy of the view state below. The pane being drawn
@@ -1278,15 +1278,89 @@ function tsItem(id, d, extraCls = '') {
   const it = d.items[id] || []; const ah = itemById(id);
   return `<span class="tsi ${extraCls}" data-tt="${id}"${ah ? ` data-key="${esc(ah.k)}"` : ''}>${icon(id)}<span class="q" style="color:${esc(ah ? qcol(ah.q) : QN[it[1]] || 'var(--tx)')}">${esc(it[0] || ah?.n || '#' + id)}</span></span>`;
 }
+// ===== Craft from what you have ==============================================
+// Bags, bank and mail of this realm's characters, as Midas last saw them,
+// against every recipe: what you can make right now, and what you're one or two reagents short of.
+const HAVE = -1;
+function haveInv() {
+  const chars = (S.R?.chars || []).filter(c => !c.dead && c.inv && Object.keys(c.inv).length), who = S.tsWho || '';
+  const inv = {}; let known = null;
+  for (const c of chars) { if (who && c.key !== who) continue; for (const id in c.inv) inv[id] = (inv[id] || 0) + c.inv[id]; if (c.known) { known = known || { items: new Set(), ench: new Set() }; c.known.items.forEach(x => known.items.add(x)); c.known.ench.forEach(x => known.ench.add(x)); } }
+  return { chars, inv, known };
+}
+// where a reagent is: "Bleef · bank 6, bags 2", one entry per character that holds it
+function whereOf(id, chars) {
+  const out = []; for (const c of chars) { const parts = ['bags', 'bank', 'mail'].map(b => [b, +(c.loc?.[b]?.[id] || 0)]).filter(x => x[1]); if (parts.length) out.push({ name: c.name, parts }); }
+  return out;
+}
+function tsFilters() {
+  const g = k => S[k] ?? store.get(k, '');
+  return { p: parseMoney(g('tsfp')), m: parseFloat(g('tsfm')), c: parseMoney(g('tsfc')), raw: { p: g('tsfp'), m: g('tsfm'), c: g('tsfc') } };
+}
+const tsFilterOk = (c, f) => (f.p == null || (c.profit != null && c.profit >= f.p)) && (isNaN(f.m) || (c.margin != null && c.margin * 100 >= f.m)) && (f.c == null || (c.cost != null && c.cost <= f.c));
+function tsFilterBar() {
+  const f = tsFilters().raw, on = f.p || f.m || f.c;
+  return `<div class="row2 tsfil"><span class="lbl">Show only</span><label>profit at least <input class="in" id="tsfp" placeholder="e.g. 10g" value="${esc(f.p)}"></label><label>margin at least <input class="in" id="tsfm" placeholder="e.g. 20" value="${esc(f.m)}"> %</label><label>costs at most <input class="in" id="tsfc" placeholder="e.g. 50s" value="${esc(f.c)}"></label>${on ? '<button class="lnk hint" data-act="tsfclear">clear</button>' : ''}</div>`;
+}
+function haveRows(inv, known, mode, basis, q) {
+  const vend = store.get('tsVend', true), onlyKnown = known && store.get('tsKnown', true), rows = [];
+  for (const [sid, d] of TSD) {
+    if (!SKILL.has(sid)) continue;
+    const isKnown = r => (r.cr && known.items.has(r.cr[0])) || known.ench.has(r.id);
+    // a profession whose window Midas never read has no known recipes: show all of it
+    const kOn = onlyKnown && d.recipes.some(isKnown);
+    for (const r of d.recipes) {
+      if (!r.rg.length) continue;
+      if (kOn && !isKnown(r)) continue;
+      let n = Infinity, any = false; const miss = [];
+      for (const [id, need] of r.rg) {
+        const h = inv[id] || 0;
+        if (vend && VENDOR.has(+id)) continue; // bought from a vendor as you craft
+        if (h) any = true; n = Math.min(n, Math.floor(h / need)); if (h < need) miss.push([id, need - h]);
+      }
+      if (!any || n === Infinity) continue;
+      if (mode === 'now' ? n < 1 : (n >= 1 || miss.length > 2)) continue;
+      const nm = (r.cr ? d.items[r.cr[0]]?.[0] || itemById(r.cr[0])?.n : '') || r.n || '';
+      if (q && !nm.toLowerCase().includes(q) && !r.rg.some(([id]) => (d.items[id]?.[0] || itemById(id)?.n || '').toLowerCase().includes(q))) continue;
+      const c = costOf(r, d, basis);
+      rows.push({ sid, d, r, n, miss, c, tot: c.profit != null ? c.profit * n : null });
+    }
+  }
+  return rows;
+}
+function vHave() {
+  if (!S.R) return '<div class="empty">Load your Midas.lua first.</div>';
+  const { chars, inv, known } = haveInv(), mode = S.tsHaveMode === 'near' ? 'near' : 'now', basis = S.tsBasis === 'fair' ? 'fair' : 'cur', q = (S.tsQ || '').toLowerCase(), f = tsFilters();
+  const vend = store.get('tsVend', true), kn = known && store.get('tsKnown', true);
+  if (!chars.length) return `<div class="empty" style="max-width:560px;margin:30px auto">Midas hasn't saved any bags yet. Log in on a character and open your bags (and the bank once), then /reload.</div>`;
+  const now = haveRows(inv, known, 'now', basis, q).filter(x => tsFilterOk(x.c, f)), near = haveRows(inv, known, 'near', basis, q).filter(x => tsFilterOk(x.c, f));
+  const rows = mode === 'now' ? now.sort((a, b) => (b.tot ?? -1e15) - (a.tot ?? -1e15) || b.n - a.n) : near.sort((a, b) => a.miss.length - b.miss.length || (b.c.profit ?? -1e15) - (a.c.profit ?? -1e15));
+  const ago = t => t ? fdate(t * 1000) : 'never';
+  const bar = `<div class="row2 tshead"><span class="tsn">🎒 What can I craft?</span>
+    <select class="in np" id="tswho" style="max-width:220px;background-image:none;padding-left:8px"><option value="">All characters</option>${chars.map(c => `<option value="${esc(c.key)}"${S.tsWho === c.key ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+    <span class="seg"><button data-tshm="now" class="${mode === 'now' ? 'on' : ''}">Can make now <b>${now.length}</b></button><button data-tshm="near" class="${mode === 'near' ? 'on' : ''}">Almost <b>${near.length}</b></button></span>
+    <span class="seg" title="Price used for items"><button data-tsb="cur" class="${basis !== 'fair' ? 'on' : ''}">Current</button><button data-tsb="fair" class="${basis === 'fair' ? 'on' : ''}">Fair</button></span>
+    <input class="in" id="tsq" placeholder="Filter…" value="${esc(S.tsQ || '')}" style="width:150px">
+    <button class="chk${vend ? ' on' : ''}" data-tsopt="tsVend" title="Thread, vials, flux and other vendor reagents are bought as you craft">Vendor reagents count as owned</button>${known ? `<button class="chk${kn ? ' on' : ''}" data-tsopt="tsKnown" title="Recipes Midas saw in your profession windows. Professions it hasn't seen yet show every recipe.">Only recipes I know</button>` : ''}<button class="chk${store.get('tsWhere', true) ? ' on' : ''}" data-tsopt="tsWhere" title="Which character holds each reagent, and in bags, bank or mail">Show where items are</button></div>`;
+  const who = S.tsWho ? chars.filter(c => c.key === S.tsWho) : chars;
+  const info = `<div class="hint" style="margin:-2px 0 6px">From bags, bank and mail as Midas last saw them: ${who.map(c => `${esc(c.name)} ${ago(c.invTs)}${c.bank ? '' : ' (bank not seen yet)'}`).join(' · ')}. Profit = sale price × amount made − 5% AH cut − what your reagents would fetch on the AH.${known ? '' : ' Recipes your characters know show up after Midas 1.4.4 or newer reads your profession windows; until then every recipe counts.'}</div>`;
+  const showWhere = store.get('tsWhere', true);
+  const chip = (d, id, need) => { const h = inv[id] || 0, isV = vend && VENDOR.has(+id), v = isV && !h, w = whereOf(id, who), wt = w.map(x => `${x.name}: ${x.parts.map(([b, k]) => `${k} in ${b}`).join(', ')}`).join('\n');
+    return `<span class="chip${!isV && h < need ? ' short' : ''}"${wt ? ` title="${esc(wt)}"` : ''}>${tsItem(id, d)}<b>${v ? 'vendor' : `${h.toLocaleString('en-US')}/${need}`}</b>${showWhere && w.length ? `<span class="wh">${w.map(x => `<i>${esc(x.name)}</i> ${x.parts.map(([b, k]) => `${b} ${k.toLocaleString('en-US')}`).join(', ')}`).join(' · ')}</span>` : ''}</span>`; };
+  const body = rows.length ? `<div class="card"><table><tr><th>Profession</th><th>Makes</th><th class="n">${mode === 'now' ? 'You can make' : 'Short of'}</th><th>Reagents (you have / one craft needs)</th><th class="n">Profit each</th>${mode === 'now' ? '<th class="n">Profit for all</th>' : ''}</tr>${rows.slice(0, 400).map(({ sid, d, r, n, miss, c, tot }) => `<tr class="row"${c.out ? ` data-key="${esc(c.out.k)}"` : ''}><td class="s"><button class="lnk" data-ts="${sid}">${esc(SKILL.get(sid).n)}</button></td><td>${r.cr ? tsItem(r.cr[0], d) + (r.cr[2] > 1 ? ` <span class="mu">×${r.cr[1] === r.cr[2] ? r.cr[1] : r.cr[1] + '–' + r.cr[2]}</span>` : '') : `<span class="q">${esc(r.n)}</span>`}</td><td class="n">${mode === 'now' ? `<b>×${n.toLocaleString('en-US')}</b>` : miss.map(([id, k]) => `<span class="r">${k}× ${esc(d.items[id]?.[0] || itemById(id)?.n || '#' + id)}</span>`).join('<br>')}</td><td class="hvr"><div class="tsrg">${r.rg.map(([id, need]) => chip(d, id, need)).join('')}</div></td><td class="n ${c.profit == null ? 'mu' : c.profit >= 0 ? 'g' : 'r'}">${c.profit == null ? '–' : (c.profit >= 0 ? '+' : '') + money(c.profit)}</td>${mode === 'now' ? `<td class="n ${tot == null ? 'mu' : tot >= 0 ? 'g' : 'r'}">${tot == null ? '–' : (tot >= 0 ? '+' : '') + money(tot)}</td>` : ''}</tr>`).join('')}</table>${rows.length > 400 ? `<div class="hint" style="padding:6px">Showing 400 of ${rows.length}. Use the filter to narrow it down.</div>` : ''}</div>`
+    : `<div class="empty">${mode === 'now' ? 'Nothing you can craft from what you have' : 'Nothing within two reagents'}${q || f.raw.p || f.raw.m || f.raw.c ? ' with these filters' : ''}.</div>`;
+  return bar + info + tsFilterBar() + body;
+}
 function tsPicker() {
-  if (SPLIT()) return `<select class="in np" id="tssel" style="max-width:220px"><option value="">Pick a tradeskill…</option>${SKILLS.map(([g, l]) => `<optgroup label="${g}">${l.map(([id, n]) => `<option value="${id}"${S.tsSkill === id ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
-  return `<div class="tsstrip">${SKILLS.map(([g, l]) => `<div class="tsg"><span class="lbl">${g}</span><div>${l.map(([id, n, ic]) => `<button class="tsk${S.tsSkill === id ? ' on' : ''}" data-ts="${id}" title="${n}">${NET() ? `<img alt="" src="https://wow.zamimg.com/images/wow/icons/medium/${ic}.jpg">` : ''}<span>${n}</span></button>`).join('')}</div></div>`).join('')}</div>`;
+  if (SPLIT()) return `<select class="in np" id="tssel" style="max-width:220px"><option value="">Pick a tradeskill…</option><option value="-1"${S.tsSkill === HAVE ? ' selected' : ''}>🎒 What can I craft?</option>${SKILLS.map(([g, l]) => `<optgroup label="${g}">${l.map(([id, n]) => `<option value="${id}"${S.tsSkill === id ? ' selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  return `<div class="tsstrip"><div class="tsg"><span class="lbl">Your bags</span><div><button class="tsk tshave${S.tsSkill === HAVE ? ' on' : ''}" data-ts="-1" title="What you can craft from your bags, bank and mail"><i>🎒</i><span>What can I craft?</span></button></div></div>${SKILLS.map(([g, l]) => `<div class="tsg"><span class="lbl">${g}</span><div>${l.map(([id, n, ic]) => `<button class="tsk${S.tsSkill === id ? ' on' : ''}" data-ts="${id}" title="${n}">${NET() ? `<img alt="" src="https://wow.zamimg.com/images/wow/icons/medium/${ic}.jpg">` : ''}<span>${n}</span></button>`).join('')}</div></div>`).join('')}</div>`;
 }
 function vCraft() {
+  if (S.tsSkill === HAVE) return `${tsPicker()}${TSREADY ? `<div class="tsbody${S._tsEnter ? ' tsin' : ''}">${vHave()}</div>` : '<div class="tsload"><i></i><i></i><i></i><span>Loading recipe lists…</span></div>'}`;
   const sk = SKILL.get(S.tsSkill);
   const head = sk || SPLIT() ? tsPicker() : '';
   if (!TSREADY) return `${head}<div class="tsload"><i></i><i></i><i></i><span>Loading recipe lists…</span></div>`;
-  if (!sk) return `${head}<div class="tsintro">${SKILLS.map(([g, l]) => `<div class="card"><div class="ct">${g}</div><div class="tsbig">${l.map(([id, n, ic]) => `<button data-ts="${id}">${NET() ? `<img alt="" src="https://wow.zamimg.com/images/wow/icons/large/${ic}.jpg">` : ''}<b>${n}</b><span class="hint">${TSD.has(id) ? (TSD.get(id).recipes.length ? TSD.get(id).recipes.length + ' recipes' : TSD.get(id).gathered.length + ' items') : 'not loaded yet'}</span></button>`).join('')}</div></div>`).join('')}</div>`;
+  if (!sk) return `${head}<div class="tsintro"><button class="card tshavebig" data-ts="-1"><i>🎒</i><span><b>What can I craft?</b><span class="hint">Every recipe you can make from your bags, bank and mail right now, with the profit, and which character holds each reagent.</span></span></button>${SKILLS.map(([g, l]) => `<div class="card"><div class="ct">${g}</div><div class="tsbig">${l.map(([id, n, ic]) => `<button data-ts="${id}">${NET() ? `<img alt="" src="https://wow.zamimg.com/images/wow/icons/large/${ic}.jpg">` : ''}<b>${n}</b><span class="hint">${TSD.has(id) ? (TSD.get(id).recipes.length ? TSD.get(id).recipes.length + ' recipes' : TSD.get(id).gathered.length + ' items') : 'not loaded yet'}</span></button>`).join('')}</div></div>`).join('')}</div>`;
   const d = TSD.get(sk.id);
   if (!d && !NET()) return `${head}<div class="empty" style="max-width:560px;margin:30px auto">${esc(sk.n)} isn't in the built-in recipe list.</div>`;
   if (!d && S._tsErr && S._tsErr.sid === sk.id) return `${head}<div class="empty" style="max-width:560px;margin:30px auto">Couldn't read ${esc(sk.n)} recipes (${esc(S._tsErr.msg)}).${/202|403|429/.test(S._tsErr.msg) ? ' The site is turning requests from this PC away for a while, usually after a lot of page loads. Give it an hour or so.' : ''}<br><br><button class="btn" data-tsretry="${sk.id}">Try again</button></div>`;
@@ -1329,10 +1403,10 @@ function vCraft() {
     body = vDisenchant(q, basis);
   } else {
     const all = d.recipes.filter(r => r.cr && rq(r)).map(r => ({ r, c: costOf(r, d, basis) }));
-    const ok = all.filter(x => x.c.profit != null).sort((a, b) => b.c.profit - a.c.profit);
-    const good = ok.filter(x => x.c.profit > 0), noPrice = all.length - ok.length;
+    const f = tsFilters(), ok = all.filter(x => x.c.profit != null && tsFilterOk(x.c, f)).sort((a, b) => b.c.profit - a.c.profit);
+    const priced = all.filter(x => x.c.profit != null).length, good = ok.filter(x => x.c.profit > 0), noPrice = all.length - priced, hidden = priced - ok.length;
     const mx = Math.max(1, ...ok.map(x => Math.abs(x.c.margin || 0)));
-    body = `<div class="row2" style="margin-bottom:6px"><span>${good.length} of ${ok.length} priced recipes make money right now${good[0] ? `; best is ${tsItem(good[0].r.cr[0], d)} at <b class="g">+${money(good[0].c.profit)}</b> a craft` : ''}.</span><span class="hint">${noPrice ? noPrice + ' left out: no AH price for the item or a reagent. ' : ''}Profit = sale price × amount made − 5% AH cut − reagents (vendor price where cheaper).</span></div>
+    body = tsFilterBar() + `<div class="row2" style="margin-bottom:6px"><span>${good.length} of ${ok.length} priced recipes make money right now${good[0] ? `; best is ${tsItem(good[0].r.cr[0], d)} at <b class="g">+${money(good[0].c.profit)}</b> a craft` : ''}.</span><span class="hint">${hidden ? hidden + ' hidden by the filters above. ' : ''}${noPrice ? noPrice + ' left out: no AH price for the item or a reagent. ' : ''}Profit = sale price × amount made − 5% AH cut − reagents (vendor price where cheaper).</span></div>
       <div class="card"><table><tr><th>Makes</th><th class="n">Skill</th><th class="n">Sells at</th><th class="n">Reagents</th><th class="n">Profit</th><th style="width:16%">Margin</th><th class="n">Listed</th><th class="n">Your sell-through</th></tr>${ok.map(({ r, c }) => { const st = sellThrough(r.cr[0]); const m = c.margin;
         return `<tr class="row"${c.out ? ` data-key="${esc(c.out.k)}"` : ''}><td>${tsItem(r.cr[0], d)}${c.qty > 1 ? ` <span class="mu">×${c.qty}</span>` : ''}</td><td class="n" style="color:${SKC[0]}">${r.at ?? '–'}</td><td class="n">${money(c.sell)}</td><td class="n s">${money(c.cost)}</td><td class="n ${c.profit >= 0 ? 'g' : 'r'}">${c.profit >= 0 ? '+' : ''}${money(c.profit)}</td><td><div class="bar tsbar"><i style="width:${m == null ? 0 : Math.min(100, Math.abs(m) / mx * 100)}%;background:${(m ?? 0) >= 0 ? C.green : C.red}"></i></div><span class="hint">${m == null ? '' : pct(m)}</span></td><td class="n s">${c.out ? c.out.qty.toLocaleString('en-US') : '–'}</td><td class="n">${st == null ? '<span class="mu">–</span>' : Math.round(st * 100) + '%'}</td></tr>`; }).join('')}</table></div>`;
   }
@@ -1687,6 +1761,8 @@ document.addEventListener('click', async e => {
   if (ds.cm) { S.collMode = ds.cm; return render(); }
   if (ds.ts) { S.tsSkill = +ds.ts; S.tsQ = ''; S._tsEnter = true; store.set('tsSkill', S.tsSkill); savePanes(); render(); S._tsEnter = false; return; }
   if (ds.tsv) { S.tsView = ds.tsv; S._tsEnter = true; render(); S._tsEnter = false; return; }
+  if (ds.tshm) { S.tsHaveMode = ds.tshm; return render(); }
+  if (ds.tsopt) { store.set(ds.tsopt, !store.get(ds.tsopt, true)); return render(); }
   if (ds.tsb) { S.tsBasis = ds.tsb; store.set('tsBasis', ds.tsb); return render(); }
   if (ds.tsretry) { S._tsErr = null; store.set('tsWait2', 0); return render(); }
   if (ds.tsr) { const id = +ds.tsr, old = TSD.get(id); t.textContent = 'refreshing…'; try { const v = await tsLoad(id, true); const df = old ? tsDiff(old, v) : ''; TSS.changed = df ? [SKILL.get(id).n + ' ' + df] : []; await tsSave(); } catch {} return render(); }
@@ -1717,6 +1793,7 @@ document.addEventListener('click', async e => {
   if (act === 'updcheck') return updCheck();
   if (act === 'upddl') return updDownload();
   if (act === 'updgo') { try { await D.update.restart(UPD.file); } catch (e) { UPD.st = 'error'; UPD.err = String(e.message || e); updDraw(); } return; }
+  if (act === 'tsfclear') { for (const k of ['tsfp', 'tsfm', 'tsfc']) { S[k] = ''; store.set(k, ''); } return render(); }
   if (act === 'change') { if (hasFs()) { store.set('path', null); S.R = null; S.info = null; S.file = null; setTab('start'); } else { const i = document.createElement('input'); i.type = 'file'; i.accept = '.lua,.bak'; i.onchange = () => i.files[0] && loadFile(i.files[0]); i.click(); } return; }
   if (t.id === 'reload') return reload();
   if (ds.key && (t.tagName !== 'BUTTON' || t.closest('.list'))) return openItem(ds.key);
@@ -1725,7 +1802,7 @@ document.addEventListener('mouseover', e => { const r = e.target.closest('tr[dat
 let qT = 0;
 document.addEventListener('input', e => {
   const id = e.target.id; const v = e.target.value;
-  const map = { wlq: 'wlQ', trq: 'trQ', chq: 'chQ', collq: 'collQ', tsq: 'tsQ' }; if (!map[id]) return;
+  const map = { wlq: 'wlQ', trq: 'trQ', chq: 'chQ', collq: 'collQ', tsq: 'tsQ', tsfp: 'tsfp', tsfm: 'tsfm', tsfc: 'tsfc' }; if (!map[id]) return; if (/^tsf/.test(id)) store.set(id, v);
   const pk = paneOf(e.target); if (SPLIT()) usePane(pk);
   S[map[id]] = v; clearTimeout(qT); qT = setTimeout(() => { if (SPLIT()) usePane(pk); const pos = e.target.selectionStart; QUIET = Date.now() + 1500; S._enter = false; render(); const el = $('#' + id); if (el) { el.focus(); el.setSelectionRange(pos, pos); } }, 200);
 });
@@ -1733,6 +1810,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.ptab != null) { const k = +t.dataset.ptab; S.focus = k; usePane(k); navFor(); return setTab(t.value); }
   if (t.id === 'tssel') { if (SPLIT()) usePane(paneOf(t)); S.tsSkill = +t.value || null; S._tsEnter = true; savePanes(); render(); S._tsEnter = false; return; }
+  if (t.id === 'tswho') { if (SPLIT()) usePane(paneOf(t)); S.tsWho = t.value; store.set('tsWho', t.value); return render(); }
   if (t.id === 'chsel') { if (SPLIT()) usePane(paneOf(t)); return openItem(t.value); }
 });
 addEventListener('beforeunload', savePanes);

@@ -19,6 +19,16 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 
 ## What's new
 
+### 1.9 · What can I craft?
+**Tradeskills → 🎒 What can I craft?** checks the bags, bank and mail of every character on the realm (as Midas last saw them)
+against every recipe. It lists what you can make right now and how many, plus what you're one or two reagents short of.
+Under each reagent you can see **which character has it and where** (bags, bank or mail). Pick one character or all of them.
+Vendor reagents like thread and vials can count as owned, and **Only recipes I know** hides recipes your characters haven't
+learned (Midas 1.4.4 or newer saves these when you open a profession window).
+
+**Profit filters** too: on the Profit tab, or in What can I craft?, show only recipes that make at least 10g, have at least a
+20% margin, or cost no more than 50s to craft. Use any mix of the three.
+
 ### 1.8 · Disenchanting
 Brought over for the guild's disenchanters: **Rebo** added disenchant results to Midas in 1.4.4 and 1.4.5, and cultMidas now
 uses the same table. Big shout out to Rebo for adding it. Pretty cool.
@@ -102,7 +112,8 @@ Fire once or every time, with an optional Windows notification. **Clear all** em
 | **Market tabs** | Watchlist, Net Worth, Trades, Ledger, Charts: laid out like the addon |
 | **Collections** | Several items' prices on one chart, with buy and sell zones |
 | **Analyze trend** | 30-day trend, usual range, best weekday and hour to buy or sell |
-| **Tradeskills** | All professions plus Cooking, First Aid and Fishing, with profit per craft |
+| **Tradeskills** | All professions plus Cooking, First Aid and Fishing, with profit per craft and filters for profit, margin and cost |
+| **What can I craft?** | Recipes you can make from your bags, bank and mail, and which character holds each reagent |
 | **Split view** | Four tabs at once (`Ctrl+\`), saved layouts |
 | **Disenchanting** | What gear breaks down into, disenchant vs sell vs vendor, and gear on the AH worth buying to disenchant (from Midas 1.4.4 by Rebo) |
 | **Alerts** | A bell with a glowing count: price above or below an amount, vs Fair, vs the 30-day average, BUY/SELL, 30-day lows and highs, low supply, whole collections |
