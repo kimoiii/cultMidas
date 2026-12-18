@@ -19,6 +19,19 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 
 ## What's new
 
+### 1.8 · Disenchanting
+Brought over for the guild's disenchanters: **Rebo** added disenchant results to Midas in 1.4.4 and 1.4.5, and cultMidas now
+uses the same table. Big shout out to Rebo for adding it. Pretty cool.
+
+- **Charts**: gear shows what it breaks down into (dust, essence, shards, with odds and counts) and whether to
+  **disenchant, sell or vendor** it at today's prices. Dusts, essences and shards show which gear they come from.
+- **Tooltips**: the same results at the foot of an item's tooltip (Settings → Disenchant results in tooltips).
+- **Right-click** gear for its disenchant value.
+- **Tradeskills → Enchanting → Disenchant**: every piece of gear on the AH right now, ranked by what you'd make buying it and
+  breaking it down (mats value − 5% AH cut − buyout).
+
+Odds are approximate (community-measured), exactly as in Midas.
+
 ### 1.7 · Update from inside the app
 No more checking this page for new versions. When one is out, an **Update** button appears at the top of cultMidas (it checks
 once a day), or use **Settings → Updates → Check for updates**. One click downloads the new exe next to the old one, checks it
@@ -91,8 +104,9 @@ Fire once or every time, with an optional Windows notification. **Clear all** em
 | **Analyze trend** | 30-day trend, usual range, best weekday and hour to buy or sell |
 | **Tradeskills** | All professions plus Cooking, First Aid and Fishing, with profit per craft |
 | **Split view** | Four tabs at once (`Ctrl+\`), saved layouts |
+| **Disenchanting** | What gear breaks down into, disenchant vs sell vs vendor, and gear on the AH worth buying to disenchant (from Midas 1.4.4 by Rebo) |
 | **Alerts** | A bell with a glowing count: price above or below an amount, vs Fair, vs the 30-day average, BUY/SELL, 30-day lows and highs, low supply, whole collections |
-| **Right-click** | Chart, offer book, analysis, collection, tradeskill, copy name, Wowhead |
+| **Right-click** | Chart, offer book, analysis, collection, tradeskill, disenchant value, copy name, Wowhead |
 | **Looks** | 12 themes, item icons, Wowhead tooltips |
 | **Your save folder** | Keeps collections, saved views and recipes in `Documents\cultMidas`, or any folder you pick in Settings |
 
@@ -136,6 +150,6 @@ cultMidas copies your files there, checks every copy, and only then switches. Yo
 
 ## Credits and licenses
 
-- Midas addon by Rebo ([GitHub](https://github.com/RebboLOL/Midas) · [CurseForge](https://www.curseforge.com/wow/addons/midas)), MIT License. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Midas addon by Rebo ([GitHub](https://github.com/RebboLOL/Midas) · [CurseForge](https://www.curseforge.com/wow/addons/midas)), MIT License. The disenchanting table comes from Midas 1.4.4. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Item data: wow-classic-items (MIT). Fonts: Inter (OFL 1.1). Recipes: wowforevertalents.com. Icons and tooltips: Wowhead.
 - cultMidas's own code: [MIT License](LICENSE). Building it yourself: [CONTRIBUTING.md](CONTRIBUTING.md).

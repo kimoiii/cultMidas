@@ -530,6 +530,7 @@ function ttHTML(id, v, key) {
     else h += `<div class="w-${l.k}">${esc(l.t)}</div>`;
   }
   if (i && i.cur) h += `<div class="wm"><div><span>Midas current</span><b>${money(i.cur)}</b></div><div><span>Fair</span><b class="p">${money(i.fair)}</b></div><div><span>vs Fair</span><b class="${cls(-i.delta)}">${pct(i.delta)} ${signal(i)[0]}</b></div><div><span>Listed</span><b>${i.qty.toLocaleString('en-US')}</b></div></div>`;
+  h += deTip(id);
   return h + `<div class="wsrc">${esc(v.src || 'outof.games')}</div></div></div>`;
 }
 let ttTimer = 0, ttFor = null;
@@ -540,7 +541,7 @@ document.addEventListener('mouseover', e => {
   ttFor = key; clearTimeout(ttTimer); const ev = { clientX: e.clientX, clientY: e.clientY };
   ttTimer = setTimeout(async () => {
     showTip('<div class="hint">Loading tooltip…</div>', ev);
-    try { const v = await tooltipOf(id); if (ttFor === key) showTip(ttHTML(id, v, key), lastMouse); } catch (e) { console.warn('tooltip', id, e); if (ttFor === key) showTip(`<div class="hint">No tooltip for this item (${esc(e.message || e)})</div>`, lastMouse); }
+    try { const v = await tooltipOf(id); if (ttFor === key) showTip(ttHTML(id, v, key), lastMouse); } catch (e) { console.warn('tooltip', id, e); if (ttFor === key) showTip(`<div class="hint">No tooltip for this item (${esc(e.message || e)})</div>${deTip(id)}`, lastMouse); }
   }, 280);
 });
 let lastMouse = { clientX: 0, clientY: 0 };
@@ -878,7 +879,7 @@ function vCharts() {
       ${SPLIT() ? '' : `<div class="row2"><span class="${sc}" style="font-size:14px">${sg}</span><span class="${cls(-i.delta)}" style="font-size:14px">${pct(i.delta)} vs Fair</span><span class="hint" style="margin-left:auto">${esc(i.cat)} · avg qty ${Math.round(i.avgQty)} · ${i.days} days</span></div>`}
       <div class="row2">${SPLIT() ? `<span class="${sc}">${sg}</span><span class="${cls(-i.delta)}">${pct(i.delta)} vs Fair</span>` : ''}<span class="s">Current <b class="a">${money(i.cur)}</b>${i.live ? ' <span class="hint">(seen at the AH ' + ftime(i.curTs * 1000) + ')</span>' : ''}</span><span class="s">Fair <b class="p">${money(i.fair)}</b></span><span class="s">7-day floor <b class="b">${money(i.f7)}</b></span><span class="s">Listed <b>${i.qty.toLocaleString('en-US')}</b></span><span id="mytr" class="s"></span></div>
       <div class="row2"><span class="seg"><button data-chv="chart" class="${S.chView === 'chart' ? 'on' : ''}">chart</button><button data-chv="book" class="${S.chView === 'book' ? 'on' : ''}">offer book</button><button data-chv="split" class="${S.chView === 'split' ? 'on' : ''}">split</button></span><span id="alert" class="hint"></span><span style="margin-left:auto">${tfSeg(S.tf, 'tf')}</span></div>
-      <div id="itemview" style="${ana ? `flex:none;height:${SPLIT() ? 220 : 340}px` : `flex:1;min-height:${SPLIT() ? 170 : 280}px`};display:grid;gap:10px;grid-template-columns:${S.chView === 'split' ? 'minmax(0,1.4fr) minmax(0,1fr)' : '1fr'}"></div><div id="itemana">${ana ? analysisView(S.itemAna.a) : ''}</div></div></div>`;
+      <div id="itemview" style="${ana ? `flex:none;height:${SPLIT() ? 220 : 340}px` : `flex:1;min-height:${SPLIT() ? 170 : 280}px`};display:grid;gap:10px;grid-template-columns:${S.chView === 'split' ? 'minmax(0,1.4fr) minmax(0,1fr)' : '1fr'}"></div>${deCard(numId(i.id ?? i.k))}<div id="itemana">${ana ? analysisView(S.itemAna.a) : ''}</div></div></div>`;
 }
 async function drawItem(i) {
   const P = cur; const d = await ask('item', { rk: S.rk, key: i.k }); if (SPLIT()) usePane(P); const host = $('#itemview'); if (!host || S.item !== i.k) return;
@@ -1206,6 +1207,69 @@ function costOf(r, d, basis) {
   const profit = sell != null && !miss ? sell * qty * .95 - c : null;
   return { cost: miss ? null : c, miss, sell, qty, profit, margin: profit != null && c ? profit / c : null, out };
 }
+const DE = {2:[[5,15,[[10940,0.8,1,2],[10938,0.2,1,2]]],[16,20,[[10940,0.75,2,3],[10939,0.2,1,2],[10978,0.05,1,1]]],[21,25,[[10940,0.75,4,6],[10998,0.15,1,2],[10978,0.1,1,1]]],[26,30,[[11083,0.75,1,2],[11082,0.2,1,2],[11084,0.05,1,1]]],[31,35,[[11083,0.75,2,5],[11134,0.2,1,2],[11138,0.05,1,1]]],[36,40,[[11137,0.75,1,2],[11135,0.2,1,2],[11139,0.05,1,1]]],[41,45,[[11137,0.75,2,5],[11174,0.2,1,2],[11177,0.05,1,1]]],[46,50,[[11176,0.75,1,2],[11175,0.2,1,2],[11178,0.05,1,1]]],[51,55,[[11176,0.75,2,5],[16202,0.2,1,2],[14343,0.05,1,1]]],[56,60,[[16204,0.75,1,2],[16203,0.2,1,2],[14344,0.05,1,1]]],[61,65,[[16204,0.75,2,5],[16203,0.2,2,3],[14344,0.05,1,1]]],[66,79,[[22445,0.75,1,3],[22447,0.22,1,3],[22448,0.03,1,1]]],[80,99,[[22445,0.75,2,3],[22447,0.22,2,3],[22448,0.03,1,1]]],[100,120,[[22445,0.75,2,5],[22446,0.22,1,2],[22449,0.03,1,1]]]],3:[[1,25,[[10978,1.0,1,1]]],[26,30,[[11084,1.0,1,1]]],[31,35,[[11138,1.0,1,1]]],[36,40,[[11139,1.0,1,1]]],[41,45,[[11177,1.0,1,1]]],[46,50,[[11178,1.0,1,1]]],[51,55,[[14343,1.0,1,1]]],[56,65,[[14344,0.995,1,1],[20725,0.005,1,1]]],[66,99,[[22448,0.995,1,1],[22450,0.005,1,1]]],[100,164,[[22449,0.995,1,1],[22450,0.005,1,1]]]],4:[[40,45,[[11177,1.0,2,4]]],[46,50,[[11178,1.0,2,4]]],[51,55,[[14343,1.0,2,4]]],[56,60,[[20725,1.0,1,1]]],[61,94,[[20725,1.0,1,2]]],[95,164,[[22450,1.0,1,2]]]]};
+const DEN = {10938:["Lesser Magic Essence",2,"inv_enchant_essencemagicsmall"],10939:["Greater Magic Essence",2,"inv_enchant_essencemagiclarge"],10940:["Strange Dust",1,"inv_enchant_duststrange"],10978:["Small Glimmering Shard",3,"inv_enchant_shardglimmeringsmall"],10998:["Lesser Astral Essence",2,"inv_enchant_essenceastralsmall"],11082:["Greater Astral Essence",2,"inv_enchant_essenceastrallarge"],11083:["Soul Dust",1,"inv_enchant_dustsoul"],11084:["Large Glimmering Shard",3,"inv_enchant_shardglimmeringlarge"],11134:["Lesser Mystic Essence",2,"inv_enchant_essencemysticalsmall"],11135:["Greater Mystic Essence",2,"inv_enchant_essencemysticallarge"],11137:["Vision Dust",1,"inv_enchant_dustvision"],11138:["Small Glowing Shard",3,"inv_enchant_shardglowingsmall"],11139:["Large Glowing Shard",3,"inv_enchant_shardglowinglarge"],11174:["Lesser Nether Essence",2,"inv_enchant_essencenethersmall"],11175:["Greater Nether Essence",2,"inv_enchant_essencenetherlarge"],11176:["Dream Dust",1,"inv_enchant_dustdream"],11177:["Small Radiant Shard",3,"inv_enchant_shardradientsmall"],11178:["Large Radiant Shard",3,"inv_enchant_shardradientlarge"],14343:["Small Brilliant Shard",3,"inv_enchant_shardbrilliantsmall"],14344:["Large Brilliant Shard",3,"inv_enchant_shardbrilliantlarge"],16202:["Lesser Eternal Essence",2,"inv_enchant_essenceeternalsmall"],16203:["Greater Eternal Essence",2,"inv_enchant_essenceeternallarge"],16204:["Illusion Dust",1,"inv_enchant_dustillusion"],20725:["Nexus Crystal",4,"inv_enchant_shardnexuslarge"],22445:["Arcane Dust",1,"inv_enchant_dustarcane"],22446:["Greater Planar Essence",2,"inv_enchant_essencearcanelarge"],22447:["Lesser Planar Essence",2,"inv_enchant_essencearcanesmall"],22448:["Small Prismatic Shard",3,"inv_enchant_shardprismaticsmall"],22449:["Large Prismatic Shard",3,"inv_enchant_shardprismaticlarge"],22450:["Void Crystal",4,"inv_enchant_voidcrystal"]};
+// ===== Disenchanting =========================================================
+// The same table Midas 1.4.4 uses (Crafting.lua, by Rebo, MIT): quality -> bands
+// of item level -> results { id, chance, min, max }. Odds are community-measured
+// and approximate. Uncommon weapons swap the dust and essence odds.
+let GEAR = null;
+function gearOf(id) {
+  if (!GEAR && ITEMS) { GEAR = new Map(); for (const r of ITEMS.rows.split(';')) { const p = r.split(','); if (p.length > 6) GEAR.set(parseInt(p[0], 36), { q: +p[1], w: /^Weapon/.test(ITEMS.cats[parseInt(p[2], 36)] || ''), ilvl: parseInt(p[5], 36), sell: parseInt(p[6], 36) || 0 }); } }
+  return GEAR ? GEAR.get(+id) : null;
+}
+const deBand = (q, l) => (DE[q] || []).find(b => l >= b[0] && l <= b[1]) || null;
+const deName = id => itemById(id)?.n || DEN[id]?.[0] || 'Item #' + id;
+const deQ = id => DEN[id] ? DEN[id][1] : 1;
+// what one item disenchants into, and whether to disenchant, sell or vendor it; null when it can't be disenchanted
+function deInfo(id) {
+  const g = gearOf(id); if (!g || g.q < 2 || g.q > 4) return null; const b = deBand(g.q, g.ilvl); if (!b) return null;
+  const swap = g.w && g.q === 2 && b[2].length >= 2;
+  const res = { results: [], now: 0, fair: 0, complete: true, vendor: g.sell, q: g.q, ilvl: g.ilvl, weapon: g.w };
+  b[2].forEach((r, j) => {
+    const chance = swap && j < 2 ? b[2][1 - j][1] : r[1], it = itemById(r[0]), now = ahPrice(it, 'cur'), fair = ahPrice(it, 'fair'), avg = (r[2] + r[3]) / 2;
+    res.results.push({ id: r[0], chance, lo: r[2], hi: r[3], now, fair, it });
+    if (now && fair) { res.now += chance * avg * now; res.fair += chance * avg * fair; } else res.complete = false;
+  });
+  res.results.sort((a, b) => b.chance - a.chance);
+  const me = itemById(id); res.buy = me?.listed ? me.cur : null; res.sellNow = me?.listed ? me.cur * .95 : null; res.sellFair = me?.fair ? me.fair * .95 : null;
+  let best = 'vendor', bv = res.vendor;
+  if (res.complete && res.now > bv) { best = 'disenchant'; bv = res.now; }
+  if (res.sellNow && res.sellNow > bv) best = 'sell';
+  res.best = best; return res;
+}
+// which disenchants yield this material
+function deSources(id) {
+  const out = []; for (const q of [2, 3, 4]) for (const b of DE[q]) b[2].forEach((r, j) => { if (r[0] === +id) out.push({ q, lo: b[0], hi: b[1], chance: r[1], min: r[2], max: r[3], slot: j }); });
+  return out;
+}
+const QWORD = { 2: 'Uncommon', 3: 'Rare', 4: 'Epic' };
+const deOdds = c => (c * 100 < 1 ? (c * 100).toFixed(1) : Math.round(c * 100)) + '%';
+const deQty = (a, b) => a === b ? String(a) : a + '–' + b;
+const deBest = b => b === 'disenchant' ? 'disenchant it' : b === 'sell' ? 'sell it on the AH' : 'vendor it';
+const deMat = id => `<span class="tsi" data-tt="${id}"${itemById(id) ? ` data-key="${esc(itemById(id).k)}"` : ''}>${icon(id)}<span class="q" style="color:${QN[deQ(id)]}">${esc(deName(id))}</span></span>`;
+// a few lines at the foot of an item tooltip
+function deTip(id) {
+  if (!store.get('deTip', true)) return '';
+  const de = deInfo(id);
+  if (de) return `<div class="wde"><div class="wr"><span>Disenchant${de.complete ? '' : ' <i class="mu">(partial)</i>'}</span><span><b class="a">~${money(de.now)}</b> <b class="p">fair ~${money(de.fair)}</b></span></div>${de.results.map(r => `<div class="wr s"><span>${icon(r.id)} <span style="color:${QN[deQ(r.id)]}">${esc(deName(r.id))}</span> <span class="mu">~${deOdds(r.chance)} · ${deQty(r.lo, r.hi)}×</span></span><span>${r.now ? money(r.now) : '–'}</span></div>`).join('')}<div class="hint">Best: ${deBest(de.best)}</div></div>`;
+  const src = deSources(id); if (!src.length) return '';
+  const lv = src.map(s => s.lo + '–' + s.hi);
+  return `<div class="wde"><div class="wr"><span>From disenchanting</span><span class="mu">${[...new Set(src.map(s => QWORD[s.q]))].join(', ')} gear</span></div><div class="hint">Item level ${lv.slice(0, 4).join(', ')}${lv.length > 4 ? ' and more' : ''}</div></div>`;
+}
+// the card under an item's chart
+function deCard(id) {
+  const de = deInfo(id);
+  if (de) {
+    const ch = [['disenchant', 'Disenchant', de.complete ? '~' + money(de.now) : '<span class="mu">no price</span>', 'mats at current prices'], ['sell', 'Sell on the AH', de.sellNow ? money(de.sellNow) : '<span class="mu">not listed</span>', 'after the 5% cut'], ['vendor', 'Vendor', de.vendor ? money(de.vendor) : '<span class="mu">–</span>', 'sell price']];
+    return `<div class="card decard"><div class="row2"><b>Disenchants into</b><span class="hint">${QWORD[de.q]} ${de.weapon ? 'weapon' : 'armor'} · item level ${de.ilvl} · odds as Midas shows them</span><span class="hint" style="margin-left:auto">fair ~${money(de.fair)}</span></div>
+      <div class="deres">${de.results.map(r => `<div class="dei">${deMat(r.id)}<span class="mu">~${deOdds(r.chance)} · ${deQty(r.lo, r.hi)}×</span><span>${r.now ? money(r.now) + ' each' : '<span class="mu">no price</span>'}</span></div>`).join('')}</div>
+      <div class="dech">${ch.map(([k, l, v, h]) => `<div class="${de.best === k ? 'on' : ''}"><span class="lbl">${l}${de.best === k ? ' · best' : ''}</span><b>${v}</b><span class="hint">${h}</span></div>`).join('')}</div></div>`;
+  }
+  const src = deSources(id); if (!src.length) return '';
+  return `<div class="card decard"><div class="row2"><b>From disenchanting</b><span class="hint">Gear that breaks down into ${esc(deName(id))}. Uncommon weapons swap the dust and essence odds.</span></div>
+    <table class="detab"><tr><th>Gear</th><th class="n">Item level</th><th class="n">Odds</th><th class="n">Count</th></tr>${src.map(s => `<tr><td style="color:${QN[s.q]}">${QWORD[s.q]}</td><td class="n">${s.lo}–${s.hi}</td><td class="n">${deOdds(s.chance)}</td><td class="n">${deQty(s.min, s.max)}</td></tr>`).join('')}</table></div>`;
+}
 const QN = ['#9d9d9d', 'var(--tx)', '#1eff00', '#0070dd', '#a335ee', '#ff8000', '#e6cc80'];
 const SKC = ['#ff8040', '#ffff00', '#40bf40', '#808080'];
 function skillBand(col) { if (!col) return ''; return `<span class="skb">${col.map((v, j) => v ? `<i style="color:${SKC[j]}">${v}</i>` : '').join('')}</span>`; }
@@ -1231,7 +1295,7 @@ function vCraft() {
     return `${head}<div class="tsload"><i></i><i></i><i></i><span>Loading ${esc(sk.n)} recipes from wowforevertalents.com, one page at a time…</span></div>`;
   }
   const hasG = d.gathered.length > 0, hasR = d.recipes.length > 0;
-  const views = [['craft', 'Craftables', hasR], ['ingr', 'Ingredients', hasR], ['gath', 'Gathered', hasG], ['profit', 'Profit', d.recipes.some(r => r.cr)]].filter(v => v[2]);
+  const views = [['craft', 'Craftables', hasR], ['ingr', 'Ingredients', hasR], ['gath', 'Gathered', hasG], ['profit', 'Profit', d.recipes.some(r => r.cr)], ['de', 'Disenchant', sk.id === 333]].filter(v => v[2]);
   if (!views.some(v => v[0] === S.tsView)) S.tsView = views[0]?.[0] || 'craft';
   const q = (S.tsQ || '').toLowerCase();
   const bar = `<div class="row2 tshead">${NET() ? `<img class="tsic" alt="" src="https://wow.zamimg.com/images/wow/icons/large/${esc(d.icon)}.jpg">` : ''}<span class="tsn">${esc(sk.n)}</span><span class="seg">${views.map(([k, l]) => `<button data-tsv="${k}" class="${S.tsView === k ? 'on' : ''}">${l}</button>`).join('')}</span><span class="seg" title="Price used for items"><button data-tsb="cur" class="${S.tsBasis !== 'fair' ? 'on' : ''}">Current</button><button data-tsb="fair" class="${S.tsBasis === 'fair' ? 'on' : ''}">Fair</button></span><input class="in" id="tsq" placeholder="Filter…" value="${esc(S.tsQ || '')}" style="width:150px"><span class="hint" style="margin-left:auto">${esc(d.src || 'wowforevertalents.com')}${NET() ? ' · ' : ''}</span>${NET() ? `<span class="hint" id="tsstat">${tsStatusText()}</span><button class="lnk hint" data-tsr="${sk.id}" title="Re-read this skill from wowforevertalents.com now">refresh</button>` : ''}</div>`;
@@ -1261,6 +1325,8 @@ function vCraft() {
     const top = rows.filter(x => x.i?.listed).slice(0, 3);
     body = `${top.length ? `<div class="hint" style="margin-bottom:6px">Worth the most right now: ${top.map(x => `${tsItem(x.id, d)} ${money(x.i.cur)}`).join(' · ')}</div>` : ''}<div class="card"><table><tr><th>Item</th><th class="n">Now</th><th class="n">Fair</th><th class="n">vs Fair</th><th>Signal</th><th class="n">7-day floor</th><th class="n">Listed</th><th class="n">Avg qty</th></tr>${rows.map(({ id, i }) => { const sg = i ? signal(i) : ['not seen at the AH', 'mu'];
       return `<tr class="row"${i ? ` data-key="${esc(i.k)}"` : ''}><td>${tsItem(id, d)}</td><td class="n">${i?.listed ? money(i.cur) : '–'}</td><td class="n p">${i?.fair ? money(i.fair) : '–'}</td><td class="n ${i ? cls(-i.delta) : ''}">${i?.listed && i.delta != null ? pct(i.delta) : '–'}</td><td class="${sg[1]}">${sg[0]}</td><td class="n b">${i?.f7 ? money(i.f7) : '–'}</td><td class="n s">${i ? i.qty.toLocaleString('en-US') : '–'}</td><td class="n s">${i ? Math.round(i.avgQty).toLocaleString('en-US') : '–'}</td></tr>`; }).join('')}</table></div>`;
+  } else if (S.tsView === 'de') {
+    body = vDisenchant(q, basis);
   } else {
     const all = d.recipes.filter(r => r.cr && rq(r)).map(r => ({ r, c: costOf(r, d, basis) }));
     const ok = all.filter(x => x.c.profit != null).sort((a, b) => b.c.profit - a.c.profit);
@@ -1271,6 +1337,21 @@ function vCraft() {
         return `<tr class="row"${c.out ? ` data-key="${esc(c.out.k)}"` : ''}><td>${tsItem(r.cr[0], d)}${c.qty > 1 ? ` <span class="mu">×${c.qty}</span>` : ''}</td><td class="n" style="color:${SKC[0]}">${r.at ?? '–'}</td><td class="n">${money(c.sell)}</td><td class="n s">${money(c.cost)}</td><td class="n ${c.profit >= 0 ? 'g' : 'r'}">${c.profit >= 0 ? '+' : ''}${money(c.profit)}</td><td><div class="bar tsbar"><i style="width:${m == null ? 0 : Math.min(100, Math.abs(m) / mx * 100)}%;background:${(m ?? 0) >= 0 ? C.green : C.red}"></i></div><span class="hint">${m == null ? '' : pct(m)}</span></td><td class="n s">${c.out ? c.out.qty.toLocaleString('en-US') : '–'}</td><td class="n">${st == null ? '<span class="mu">–</span>' : Math.round(st * 100) + '%'}</td></tr>`; }).join('')}</table></div>`;
   }
   return `${head}${bar}<div class="tsbody${S._tsEnter ? ' tsin' : ''}">${body}</div>`;
+}
+// Enchanting > Disenchant: gear on the AH now, cheapest to break down first
+function vDisenchant(q, basis) {
+  // plain keys only: the cheapest of every suffix, since a suffix doesn't change what an item breaks down into
+  const rows = [];
+  for (const i of S.R?.items || []) {
+    if (!i.listed || !/^\d+$/.test(i.k)) continue; const id = +i.k; const de = deInfo(id); if (!de || !de.complete) continue;
+    const val = basis === 'fair' ? de.fair : de.now;
+    if (q && !i.n.toLowerCase().includes(q) && !de.results.some(r => deName(r.id).toLowerCase().includes(q))) continue;
+    rows.push({ i, id, de, val, profit: val * .95 - i.cur });
+  }
+  rows.sort((a, b) => b.profit - a.profit);
+  const good = rows.filter(r => r.profit > 0), shown = rows.slice(0, 300);
+  return `<div class="row2" style="margin-bottom:6px"><span>${rows.length ? `${good.length} of ${rows.length} pieces of gear on the AH are worth more broken down than they cost${good[0] ? `; best is ${qname(good[0].i.n, good[0].i.q, good[0].id)} at <b class="g">+${money(good[0].profit)}</b>` : ''}.` : 'No gear that can be disenchanted is listed in this scan' + (q ? ' for this filter' : '') + '.'}</span><span class="hint">Profit = expected value of the mats − 5% AH cut − buyout. Odds are approximate, as in Midas, so one item can land well above or below this.</span></div>
+    <div class="card"><table><tr><th>Item</th><th class="n">Item level</th><th class="n">Buyout</th><th class="n">Mats worth</th><th class="n">Profit</th><th>Breaks down into</th><th class="n">Listed</th></tr>${shown.map(({ i, id, de, val, profit }) => `<tr class="row" data-key="${esc(i.k)}"><td>${qname(i.n, i.q, id)}</td><td class="n s">${de.ilvl}</td><td class="n">${money(i.cur)}</td><td class="n ${basis === 'fair' ? 'p' : 'a'}">~${money(val)}</td><td class="n ${profit >= 0 ? 'g' : 'r'}">${profit >= 0 ? '+' : ''}${money(profit)}</td><td class="s" style="white-space:normal">${de.results.map(r => `${icon(r.id)}<span style="color:${QN[deQ(r.id)]}">${esc(deName(r.id))}</span> <span class="mu">${deOdds(r.chance)}</span>`).join(' · ')}</td><td class="n s">${i.qty.toLocaleString('en-US')}</td></tr>`).join('')}</table>${rows.length > 300 ? `<div class="hint" style="padding:6px">Showing the top 300 of ${rows.length}. Use the filter to find others.</div>` : ''}</div>`;
 }
 function vSettings() {
   const sw = (k, d) => `<button class="sw${store.get(k, d) ? ' on' : ''}" data-set="${k}" data-def="${d ? 1 : 0}" aria-label="toggle"></button>`;
@@ -1287,7 +1368,8 @@ function vSettings() {
       <div class="setrow"><div class="t"><b>Notify me about new scans</b><div>A Windows notification when a reload brings a newer scan.</div></div>${sw('notify', false)}</div>
       <div class="setrow"><div class="t"><b>Icon in the system tray</b><div>Right-click it to reload the data or bring the window back.</div></div>${sw('tray', false)}</div>` : '<div class="hint">Install the app to have it open and reload Midas.lua by itself.</div>'}
       ${hasFs() && D.net ? `<div class="setrow"><div class="t"><b>Item icons</b><div>Icons from Wowhead's Forever database, loaded as you scroll.</div></div>${sw('icons', true)}</div>
-      <div class="setrow"><div class="t"><b>Item tooltips</b><div>Hover an item for its tooltip from outof.games, kept on this PC after the first look.</div></div>${sw('tooltips', true)}</div>` : '<div class="hint">Item icons and tooltips come from the internet, so they are in the standalone Windows app only.</div>'}
+      <div class="setrow"><div class="t"><b>Item tooltips</b><div>Hover an item for its tooltip from outof.games, kept on this PC after the first look.</div></div>${sw('tooltips', true)}</div>
+      <div class="setrow"><div class="t"><b>Disenchant results in tooltips</b><div>On gear: what it breaks down into, the odds, and whether to disenchant, sell or vendor it. On dusts, essences and shards: which gear they come from.</div></div>${sw('deTip', true)}</div>` : '<div class="hint">Item icons and tooltips come from the internet, so they are in the standalone Windows app only.</div>'}
       ${D?.update ? `<div id="updates" style="font:500 16px Inter,sans-serif;margin-top:10px">Updates</div>
       <div class="hint">New versions come from the cultMidas page on GitHub. Nothing is installed: the new exe goes next to this one.</div>
       <div id="updbox">${updHTML()}</div>
@@ -1551,6 +1633,9 @@ document.addEventListener('contextmenu', e => {
   if (key) rows.push(['chart', 'Open price chart'], ['book', 'Open offer book'], ['ana', 'Analyze trend']);
   if (key && coll) rows.push(['coll', coll.keys.includes(key) ? `Already in “${coll.name}”` : `Add to “${coll.name}”`, coll.keys.includes(key)]);
   if (sk.length) rows.push(['-'], ...sk.slice(0, 3).map(([sid, v, how]) => ['ts:' + sid + ':' + v, `Tradeskills: ${how} ${SKILL.get(sid).n}`]));
+  const de = id ? deInfo(id) : null, des = !de && id ? deSources(id) : [];
+  if (de) rows.push(['-'], ['de', `Disenchant: ~${money(de.now)}${de.complete ? '' : ' (partial)'} · best: ${de.best}`]);
+  else if (des.length && TSD.has(333)) rows.push(['-'], ['dem', 'Gear that disenchants into this']);
   if (key) rows.push(['alert', 'Set alert…']);
   rows.push(['-'], ['copy', 'Copy name for AH search']);
   if (id) rows.push(['wh', 'Open on Wowhead']);
@@ -1565,6 +1650,8 @@ document.addEventListener('contextmenu', e => {
     if (a === 'chart' || a === 'book' || a === 'ana') { S.chMode = 'item'; S.chView = a === 'book' ? 'book' : 'chart'; openItem(key); if (a === 'ana') analyzeItem(key); return; }
     if (a === 'alert') return openAMenu('new', { k: key, type: 'price', op: 'above', mode: 'once', val: i?.cur ? Math.round(i.cur * 1.15 / 100) * 100 : null });
     if (a === 'coll') { coll.keys.push(key); saveColls(); if (S.tab === 'charts') render(); return; }
+    if (a === 'de' && key) { S.chMode = 'item'; S.chView = 'chart'; return openItem(key); }
+    if (a === 'de' || a === 'dem') { S.tsSkill = 333; S.tsView = 'de'; S.tsQ = nm; S._tsEnter = true; return setTab('crafting'); }
     if (a.startsWith('ts:')) { const [, sid, v] = a.split(':'); S.tsSkill = +sid; S.tsView = v; S.tsQ = nm; S._tsEnter = true; return setTab('crafting'); }
     if (a === 'copy') { try { await navigator.clipboard.writeText(nm); } catch { const t = document.createElement('textarea'); t.value = nm; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } setStatus(`Copied “${nm}”: paste it into the AH search box in game`); return; }
     if (a === 'wh') window.open('https://www.wowhead.com/forever/item=' + id, '_blank', 'noopener');
