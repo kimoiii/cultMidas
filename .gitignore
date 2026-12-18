@@ -1,11 +1,92 @@
+# ----- your own game data: never commit it -----
+# Midas.lua and any other addon SavedVariables, plus their backups
+*.lua
+*.lua.bak
+*.lua.old
+SavedVariables/
+WTF/
+Interface/
+# WoW folders and logs that can hold account or character names
+Logs/
+Screenshots/
+Cache/
+# cultMidas's own data files (Documents\cultMidas), if copied in by mistake
+collections.json
+views.json
+alerts.json
+tradeskills.json.gz
+.migrated
+
+# ----- secrets and local settings -----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.spc
+*.mobileprovision
+*credentials*.json
+*secret*
+*.token
+.npmrc
+.yarnrc
+.netrc
+
+# ----- builds -----
 node_modules/
 app/out/
 app/web/
+app/dist/
 web/dist/
-# never commit your own addon data
-*.lua
-*.lua.bak
-SavedVariables/
-.env
+dist/
+out/
+build/
+release/
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.blockmap
+*.asar
+latest*.yml
+*.zip
+*.7z
+*.tgz
+*.tar.gz
+*.part
+
+# ----- logs and caches -----
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.eslintcache
+.cache/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+coverage/
+*.tmp
+*.temp
+
+# ----- editors and OS junk -----
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
+._*
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
