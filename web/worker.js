@@ -54,6 +54,8 @@ function fairAt(rows, upto, hl) {
   return sw ? sv / sw : floor7(rows, upto);
 }
 function halflife() { const h = +(DB.config && DB.config.fairHalflife); return h >= 2 && h <= 14 ? h : 7; }
+// Midas M.DisenchantBonus (1.4.9+): extra percent of materials a buff gives on uncommon gear, 0 when unset
+function deBonus() { const v = +(DB.config && DB.config.deBonus); return v > 0 ? Math.min(100, Math.round(v)) : 0; }
 function charsOf(rk) {
   const out = [];
   for (const k in (DB.chars || {})) { const c = DB.chars[k]; if (!isObj(c)) continue; if (c.scope && c.scope !== rk) continue; out.push({ key: k, c }); }
@@ -75,7 +77,7 @@ function info() {
   for (const rk in (DB.realms || {})) { const n = isObj(DB.realms[rk]) ? Object.keys(DB.realms[rk]).length : 0; realms.push({ rk, n, neutral: / Neutral$/.test(rk), last: lastDayOf(rk) }); }
   realms.sort((a, b) => (a.neutral - b.neutral) || (b.last - a.last) || (b.n - a.n));
   const cfg = DB.config || {};
-  return { realms, lastIngest: cfg.lastIngest || 0, scanDays: cfg.scanDays || 0, addon: UP.addon || '', chars: Object.keys(DB.chars || {}).length, hl: halflife(), hasLedger: !!(DB.ledger && DB.ledger.d), groups: list(cfg.watchGroups).filter(g => typeof g === 'string'), groupOf: JSON.parse(JSON.stringify(cfg.watchGroupOf || {})) };
+  return { realms, lastIngest: cfg.lastIngest || 0, scanDays: cfg.scanDays || 0, addon: UP.addon || '', chars: Object.keys(DB.chars || {}).length, hl: halflife(), deBonus: deBonus(), hasLedger: !!(DB.ledger && DB.ledger.d), groups: list(cfg.watchGroups).filter(g => typeof g === 'string'), groupOf: JSON.parse(JSON.stringify(cfg.watchGroupOf || {})) };
 }
 
 function realm(rk) {

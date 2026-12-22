@@ -1232,6 +1232,9 @@ function deInfo(id) {
     if (now && fair) { res.now += chance * avg * now; res.fair += chance * avg * fair; } else res.complete = false;
   });
   res.results.sort((a, b) => b.chance - a.chance);
+  // the player's Disenchant bonus from Midas counts for uncommon gear only; the result rows keep the plain counts, as in Midas
+  res.bonus = g.q === 2 ? S.info?.deBonus || 0 : 0;
+  if (res.bonus) { res.now *= 1 + res.bonus / 100; res.fair *= 1 + res.bonus / 100; }
   const me = itemById(id); res.buy = me?.listed ? me.cur : null; res.sellNow = me?.listed ? me.cur * .95 : null; res.sellFair = me?.fair ? me.fair * .95 : null;
   let best = 'vendor', bv = res.vendor;
   if (res.complete && res.now > bv) { best = 'disenchant'; bv = res.now; }
@@ -1246,13 +1249,14 @@ function deSources(id) {
 const QWORD = { 2: 'Uncommon', 3: 'Rare', 4: 'Epic' };
 const deOdds = c => (c * 100 < 1 ? (c * 100).toFixed(1) : Math.round(c * 100)) + '%';
 const deQty = (a, b) => a === b ? String(a) : a + '–' + b;
+const deBon = de => de.bonus ? ` <span class="mu">(+${de.bonus}%)</span>` : '';
 const deBest = b => b === 'disenchant' ? 'disenchant it' : b === 'sell' ? 'sell it on the AH' : 'vendor it';
 const deMat = id => `<span class="tsi" data-tt="${id}"${itemById(id) ? ` data-key="${esc(itemById(id).k)}"` : ''}>${icon(id)}<span class="q" style="color:${QN[deQ(id)]}">${esc(deName(id))}</span></span>`;
 // a few lines at the foot of an item tooltip
 function deTip(id) {
   if (!store.get('deTip', true)) return '';
   const de = deInfo(id);
-  if (de) return `<div class="wde"><div class="wr"><span>Disenchant${de.complete ? '' : ' <i class="mu">(partial)</i>'}</span><span><b class="a">~${money(de.now)}</b> <b class="p">fair ~${money(de.fair)}</b></span></div>${de.results.map(r => `<div class="wr s"><span>${icon(r.id)} <span style="color:${QN[deQ(r.id)]}">${esc(deName(r.id))}</span> <span class="mu">~${deOdds(r.chance)} · ${deQty(r.lo, r.hi)}×</span></span><span>${r.now ? money(r.now) : '–'}</span></div>`).join('')}<div class="hint">Best: ${deBest(de.best)}</div></div>`;
+  if (de) return `<div class="wde"><div class="wr"><span>Disenchant${de.complete ? '' : ' <i class="mu">(partial)</i>'}${deBon(de)}</span><span><b class="a">~${money(de.now)}</b> <b class="p">fair ~${money(de.fair)}</b></span></div>${de.results.map(r => `<div class="wr s"><span>${icon(r.id)} <span style="color:${QN[deQ(r.id)]}">${esc(deName(r.id))}</span> <span class="mu">~${deOdds(r.chance)} · ${deQty(r.lo, r.hi)}×</span></span><span>${r.now ? money(r.now) : '–'}</span></div>`).join('')}<div class="hint">Best: ${deBest(de.best)}</div></div>`;
   const src = deSources(id); if (!src.length) return '';
   const lv = src.map(s => s.lo + '–' + s.hi);
   return `<div class="wde"><div class="wr"><span>From disenchanting</span><span class="mu">${[...new Set(src.map(s => QWORD[s.q]))].join(', ')} gear</span></div><div class="hint">Item level ${lv.slice(0, 4).join(', ')}${lv.length > 4 ? ' and more' : ''}</div></div>`;
@@ -1261,7 +1265,7 @@ function deTip(id) {
 function deCard(id) {
   const de = deInfo(id);
   if (de) {
-    const ch = [['disenchant', 'Disenchant', de.complete ? '~' + money(de.now) : '<span class="mu">no price</span>', 'mats at current prices'], ['sell', 'Sell on the AH', de.sellNow ? money(de.sellNow) : '<span class="mu">not listed</span>', 'after the 5% cut'], ['vendor', 'Vendor', de.vendor ? money(de.vendor) : '<span class="mu">–</span>', 'sell price']];
+    const ch = [['disenchant', 'Disenchant', de.complete ? '~' + money(de.now) : '<span class="mu">no price</span>', de.bonus ? `mats at current prices, +${de.bonus}% bonus` : 'mats at current prices'], ['sell', 'Sell on the AH', de.sellNow ? money(de.sellNow) : '<span class="mu">not listed</span>', 'after the 5% cut'], ['vendor', 'Vendor', de.vendor ? money(de.vendor) : '<span class="mu">–</span>', 'sell price']];
     return `<div class="card decard"><div class="row2"><b>Disenchants into</b><span class="hint">${QWORD[de.q]} ${de.weapon ? 'weapon' : 'armor'} · item level ${de.ilvl} · odds as Midas shows them</span><span class="hint" style="margin-left:auto">fair ~${money(de.fair)}</span></div>
       <div class="deres">${de.results.map(r => `<div class="dei">${deMat(r.id)}<span class="mu">~${deOdds(r.chance)} · ${deQty(r.lo, r.hi)}×</span><span>${r.now ? money(r.now) + ' each' : '<span class="mu">no price</span>'}</span></div>`).join('')}</div>
       <div class="dech">${ch.map(([k, l, v, h]) => `<div class="${de.best === k ? 'on' : ''}"><span class="lbl">${l}${de.best === k ? ' · best' : ''}</span><b>${v}</b><span class="hint">${h}</span></div>`).join('')}</div></div>`;
@@ -1424,8 +1428,8 @@ function vDisenchant(q, basis) {
   }
   rows.sort((a, b) => b.profit - a.profit);
   const good = rows.filter(r => r.profit > 0), shown = rows.slice(0, 300);
-  return `<div class="row2" style="margin-bottom:6px"><span>${rows.length ? `${good.length} of ${rows.length} pieces of gear on the AH are worth more broken down than they cost${good[0] ? `; best is ${qname(good[0].i.n, good[0].i.q, good[0].id)} at <b class="g">+${money(good[0].profit)}</b>` : ''}.` : 'No gear that can be disenchanted is listed in this scan' + (q ? ' for this filter' : '') + '.'}</span><span class="hint">Profit = expected value of the mats − 5% AH cut − buyout. Odds are approximate, as in Midas, so one item can land well above or below this.</span></div>
-    <div class="card"><table><tr><th>Item</th><th class="n">Item level</th><th class="n">Buyout</th><th class="n">Mats worth</th><th class="n">Profit</th><th>Breaks down into</th><th class="n">Listed</th></tr>${shown.map(({ i, id, de, val, profit }) => `<tr class="row" data-key="${esc(i.k)}"><td>${qname(i.n, i.q, id)}</td><td class="n s">${de.ilvl}</td><td class="n">${money(i.cur)}</td><td class="n ${basis === 'fair' ? 'p' : 'a'}">~${money(val)}</td><td class="n ${profit >= 0 ? 'g' : 'r'}">${profit >= 0 ? '+' : ''}${money(profit)}</td><td class="s" style="white-space:normal">${de.results.map(r => `${icon(r.id)}<span style="color:${QN[deQ(r.id)]}">${esc(deName(r.id))}</span> <span class="mu">${deOdds(r.chance)}</span>`).join(' · ')}</td><td class="n s">${i.qty.toLocaleString('en-US')}</td></tr>`).join('')}</table>${rows.length > 300 ? `<div class="hint" style="padding:6px">Showing the top 300 of ${rows.length}. Use the filter to find others.</div>` : ''}</div>`;
+  return `<div class="row2" style="margin-bottom:6px"><span>${rows.length ? `${good.length} of ${rows.length} pieces of gear on the AH are worth more broken down than they cost${good[0] ? `; best is ${qname(good[0].i.n, good[0].i.q, good[0].id)} at <b class="g">+${money(good[0].profit)}</b>` : ''}.` : 'No gear that can be disenchanted is listed in this scan' + (q ? ' for this filter' : '') + '.'}</span><span class="hint">Profit = expected value of the mats − 5% AH cut − buyout. Odds are approximate, as in Midas, so one item can land well above or below this.${S.info?.deBonus ? ` Uncommon gear includes your +${S.info.deBonus}% disenchant bonus from Midas.` : ''}</span></div>
+    <div class="card"><table><tr><th>Item</th><th class="n">Item level</th><th class="n">Buyout</th><th class="n">Mats worth</th><th class="n">Profit</th><th>Breaks down into</th><th class="n">Listed</th></tr>${shown.map(({ i, id, de, val, profit }) => `<tr class="row" data-key="${esc(i.k)}"><td>${qname(i.n, i.q, id)}</td><td class="n s">${de.ilvl}</td><td class="n">${money(i.cur)}</td><td class="n ${basis === 'fair' ? 'p' : 'a'}">~${money(val)}${deBon(de)}</td><td class="n ${profit >= 0 ? 'g' : 'r'}">${profit >= 0 ? '+' : ''}${money(profit)}</td><td class="s" style="white-space:normal">${de.results.map(r => `${icon(r.id)}<span style="color:${QN[deQ(r.id)]}">${esc(deName(r.id))}</span> <span class="mu">${deOdds(r.chance)}</span>`).join(' · ')}</td><td class="n s">${i.qty.toLocaleString('en-US')}</td></tr>`).join('')}</table>${rows.length > 300 ? `<div class="hint" style="padding:6px">Showing the top 300 of ${rows.length}. Use the filter to find others.</div>` : ''}</div>`;
 }
 function vSettings() {
   const sw = (k, d) => `<button class="sw${store.get(k, d) ? ' on' : ''}" data-set="${k}" data-def="${d ? 1 : 0}" aria-label="toggle"></button>`;
@@ -1455,6 +1459,7 @@ function vSettings() {
       <div class="hint" id="ddmsg"></div>` : ''}
       <div class="setrow"><div class="t"><b>Neutral AH line in charts</b><div>Your own scans at Booty Bay, Gadgetzan or Everlook as a rose line.</div></div>${sw('neutralLine', false)}</div>
       <div class="setrow"><div class="t"><b>Fair price half-life</b><div>Taken from your Midas settings: ${S.info?.hl ?? 7} days. Fair here is Midas's trimmed 14-day market base; the in-game Fair can sit up to 10% higher when your own sales prove buyers pay more.</div></div></div>
+      <div class="setrow"><div class="t"><b>Disenchant bonus</b><div>Taken from your Midas settings: ${S.info?.deBonus ? `+${S.info.deBonus}% materials` : 'none set'}. It raises the disenchant value of uncommon gear, for buffs like the Arcane Salvager's camp buff. Change it in game (Midas 1.4.9 or newer: Settings, Tooltips, Disenchant bonus), then /reload.</div></div></div>
       <div class="hint">Item quality and categories come from the wow-classic-items list (MIT licence).</div></div></div>`;
 }
 function vHelp() {
@@ -1708,7 +1713,7 @@ document.addEventListener('contextmenu', e => {
   if (key && coll) rows.push(['coll', coll.keys.includes(key) ? `Already in “${coll.name}”` : `Add to “${coll.name}”`, coll.keys.includes(key)]);
   if (sk.length) rows.push(['-'], ...sk.slice(0, 3).map(([sid, v, how]) => ['ts:' + sid + ':' + v, `Tradeskills: ${how} ${SKILL.get(sid).n}`]));
   const de = id ? deInfo(id) : null, des = !de && id ? deSources(id) : [];
-  if (de) rows.push(['-'], ['de', `Disenchant: ~${money(de.now)}${de.complete ? '' : ' (partial)'} · best: ${de.best}`]);
+  if (de) rows.push(['-'], ['de', `Disenchant: ~${money(de.now)}${de.complete ? '' : ' (partial)'}${de.bonus ? ` (+${de.bonus}%)` : ''} · best: ${de.best}`]);
   else if (des.length && TSD.has(333)) rows.push(['-'], ['dem', 'Gear that disenchants into this']);
   if (key) rows.push(['alert', 'Set alert…']);
   rows.push(['-'], ['copy', 'Copy name for AH search']);
