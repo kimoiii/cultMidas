@@ -19,6 +19,11 @@ Charts, collections, trend analysis and crafting profit for WoW: Forever.
 
 ## What's new
 
+### 1.10 · Disenchant bonus
+Midas 1.4.9 has a **Disenchant bonus** setting for the extra materials a buff gives, like the Arcane Salvager's camp buff.
+cultMidas now reads it and raises the disenchant value of uncommon gear by the same percentage everywhere it shows one:
+charts, tooltips, right-click and the Disenchant tab. Set it in game (Midas Settings → Tooltips → Disenchant bonus), then `/reload`.
+
 ### 1.9 · What can I craft?
 **Tradeskills → 🎒 What can I craft?** checks the bags, bank and mail of every character on the realm (as Midas last saw them)
 against every recipe. It lists what you can make right now and how many, plus what you're one or two reagents short of.
